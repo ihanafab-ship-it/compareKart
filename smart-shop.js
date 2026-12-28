@@ -1,0 +1,610 @@
+/* ==========================================================
+   CompareKart — Smart Shop logic (front-end demo, no backend)
+   ========================================================== */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ck_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ck_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SITE_URL = 'https://ihanafab-ship-it.github.io/compareKart/';
+const CAT_EMOJI = { grocery: '🛒', fashion: '👟', beauty: '💄', jewelry: '💍', electronics: '🎧' };
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function toggleDarkMode() {
+  const d = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('theme', d ? 'dark' : 'light');
+  $('darkModeBtn').textContent = d ? '☀️' : '🌙';
+}
+
+/* ---------------- Tabs ---------------- */
+const TABS = ['compare', 'image', 'sizes', 'family', 'advisor', 'voice', 'wrapped'];
+function showTab(name) {
+  if (!TABS.includes(name)) name = 'compare';
+  TABS.forEach(t => {
+    $('panel-' + t).hidden = t !== name;
+    const b = $('tab-' + t); b.classList.toggle('active', t === name); b.setAttribute('aria-selected', t === name);
+  });
+  if (location.hash !== '#' + name && !location.hash.startsWith('#fam=')) history.replaceState(null, '', '#' + name);
+  if (name === 'wrapped') startStory(); else clearTimeout(storyTimer);
+}
+
+/* ---------------- Pincode ---------------- */
+function loc() { return zoneFor(store.get('pin', '')); }
+function isAvail(o) { const l = loc(); return !l || o.zones.includes(l.zone); }
+function renderPinStatus() {
+  const pin = store.get('pin', ''), l = loc(), s = $('pinStatus');
+  if (!l) { s.textContent = 'Not set'; s.classList.remove('ok'); return; }
+  $('pinInput').value = pin;
+  s.textContent = l.zone === 'X' ? `✅ ${pin} · marketplaces only` : `✅ ${pin} · ${l.city}`;
+  s.classList.add('ok');
+}
+function savePincode() {
+  const pin = $('pinInput').value.trim();
+  if (!/^\d{6}$/.test(pin)) { toast('Enter a valid 6-digit pincode'); return; }
+  store.set('pin', pin); renderPinStatus();
+  const l = loc();
+  toast(l.zone === 'X' ? 'Quick-commerce apps are not in this area yet — showing Amazon & Flipkart' : `Delivering to ${l.city} ✔`);
+  rerenderAll(); renderWrappedIfOpen();
+}
+
+/* ---------------- Sizes / profiles ---------------- */
+const SHOE_SIZES = ['UK 3', 'UK 4', 'UK 5', 'UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11', 'UK 12', 'UK 13'];
+const CLOTH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const WAIST_SIZES = ['28', '30', '32', '34', '36', '38'];
+
+function profiles() { return store.get('profiles', []); }
+function activeProfile() { const ps = profiles(), id = store.get('activeProfile', null); return ps.find(p => p.id === id) || ps[0] || null; }
+function setActiveProfile(id) { store.set('activeProfile', Number(id)); renderProfiles(); }
+function mySize(item, p) { if (!p) return null; return item.sized === 'shoe' ? p.shoe : item.sized === 'cloth' ? p.cloth : p.waist; }
+function deleteProfile(id) { store.set('profiles', profiles().filter(p => p.id !== id)); renderProfiles(); rerenderAll(); }
+
+function renderProfiles() {
+  const ps = profiles(), act = activeProfile();
+  $('profileList').innerHTML = ps.length ? ps.map(p => `
+    <div class="profile ${act && act.id === p.id ? 'active' : ''}">
+      <h4>${esc(p.name)}</h4>
+      <div class="sz"><span>👟 ${esc(p.shoe)}</span><span>👕 ${esc(p.cloth)}</span><span>👖 ${esc(p.waist)}</span></div>
+      <button class="btn btn-secondary" onclick="setActiveProfile(${p.id});rerenderAll()">${act && act.id === p.id ? '✔ In use' : 'Use this'}</button>
+      <button class="btn btn-secondary" onclick="deleteProfile(${p.id})" aria-label="Delete profile">🗑</button>
+    </div>`).join('') : '<div class="empty">No size profiles yet. Take the quick quiz so shoes and clothes only show what fits.</div>';
+}
+
+let quiz = null;
+function openSizeQuiz() { quiz = { step: 0, data: { name: '', shoe: '', cloth: '', waist: '' } }; $('sizeModal').hidden = false; renderQuiz(); }
+function closeSizeQuiz() { $('sizeModal').hidden = true; quiz = null; }
+function renderQuiz() {
+  const q = quiz, steps = 4;
+  $('quizDots').innerHTML = Array.from({ length: steps }, (_, i) => `<i class="${i <= q.step ? 'on' : ''}"></i>`).join('');
+  const back = q.step > 0 ? `<button class="btn btn-secondary" id="quizBack" onclick="quizBack()">← Back</button>` : '';
+  const opts = (arr, field) => `<div class="opt-grid">${arr.map(s => `<button class="${q.data[field] === s ? 'sel' : ''}" onclick="quizPick('${field}','${s}')">${s.replace('UK ', '')}</button>`).join('')}</div>`;
+  let h = '';
+  if (q.step === 0) h = `<h3>👋 Who is this for?</h3><p>Each person has their own sizes — you can add family members too.</p>
+    <input id="quizName" class="ss-input" style="width:100%;margin-bottom:1rem" placeholder="e.g. Me, Riya, Dad" value="${esc(q.data.name)}" maxlength="20" />
+    <button class="btn btn-primary" id="quizNext" onclick="quizNext()">Next →</button>`;
+  if (q.step === 1) h = `<h3>👟 Shoe size (UK)</h3><p>Pick the UK size you usually buy.</p>${opts(SHOE_SIZES, 'shoe')}
+    <div class="size-guide"><b>Not sure?</b> Measure your foot heel to toe: 24 cm ≈ UK 6 · 25 cm ≈ UK 7 · 26 cm ≈ UK 8 · 27 cm ≈ UK 9 · 28 cm ≈ UK 10 · 29 cm ≈ UK 11.</div>${back}`;
+  if (q.step === 2) h = `<h3>👕 Clothing size</h3><p>Tops, T-shirts, jackets and hoodies.</p>${opts(CLOTH_SIZES, 'cloth')}
+    <div class="size-guide"><b>Chest guide:</b> S 36″ · M 38″ · L 40″ · XL 42″ · XXL 44″. Between sizes? Pick the bigger one.</div>${back}`;
+  if (q.step === 3) h = `<h3>👖 Waist size (inches)</h3><p>Used for jeans and trousers.</p>${opts(WAIST_SIZES, 'waist')}
+    <div class="size-guide"><b>Tip:</b> measure around your natural waistline, or check the tag on your best-fitting jeans.</div>${back}`;
+  $('quizBody').innerHTML = h;
+}
+function quizPick(field, val) {
+  quiz.data[field] = val;
+  if (quiz.step < 3) { quiz.step++; renderQuiz(); return; }
+  const p = { id: Date.now(), name: quiz.data.name || 'Me', shoe: quiz.data.shoe, cloth: quiz.data.cloth, waist: quiz.data.waist };
+  const ps = profiles(); ps.push(p); store.set('profiles', ps); store.set('activeProfile', p.id);
+  closeSizeQuiz(); renderProfiles(); rerenderAll();
+  toast(`Saved ${p.name}: ${p.shoe}, ${p.cloth}, waist ${p.waist}`);
+}
+function quizNext() { quiz.data.name = $('quizName').value.trim(); quiz.step = 1; renderQuiz(); }
+function quizBack() { quiz.step = Math.max(0, quiz.step - 1); renderQuiz(); }
+
+/* ---------------- Rendering offers (shared by Compare + Image tabs) ---------------- */
+const IDS = { cmp: ['cmpSizeNote', 'cmpResults'], img: ['imgNote', 'imgResults'] };
+const ctx = { cmp: null, img: null };
+function rerenderAll() { ['cmp', 'img'].forEach(w => { if (ctx[w]) renderKey(ctx[w], w); }); }
+
+function renderKey(key, which) {
+  ctx[which] = key;
+  const [noteId, resId] = IDS[which], item = CATALOG[key], l = loc();
+  let note = '';
+  note += l ? `<div class="info-banner" style="margin-top:.6rem">📍 Availability for <b>${esc(store.get('pin', ''))}</b> (${esc(l.city)}). ${l.zone === 'X' ? 'Quick-commerce apps do not deliver here yet.' : ''}</div>`
+            : `<div class="info-banner warn" style="margin-top:.6rem">📍 Set your pincode above to see what is actually available near you.</div>`;
+  let prof = null, mine = null;
+  if (item.sized) {
+    prof = activeProfile();
+    if (!prof) {
+      $(noteId).innerHTML = note + `<div class="info-banner warn">${item.sized === 'shoe' ? '👟' : '👕'} Before showing <b>${esc(item.label)}</b> we need your size, otherwise the cheapest one might not come in your size. <br><br><button class="btn btn-primary" id="needQuizBtn" onclick="openSizeQuiz()">Take the 30-second size quiz</button></div>`;
+      $(resId).innerHTML = ''; return;
+    }
+    mine = mySize(item, prof);
+    const opts = profiles().map(p => `<option value="${p.id}" ${p.id === prof.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    note += `<div class="profile-pick">Shopping for <select class="ss-input" style="max-width:180px" aria-label="Size profile" onchange="setActiveProfile(this.value);rerenderAll()">${opts}</select>
+      size <b>${esc(mine)}</b> <button class="btn btn-secondary" style="padding:.35rem .8rem;font-size:.78rem" onclick="openSizeQuiz()">+ New profile</button></div>`;
+  }
+  const rows = item.offers.map(o => ({ o, avail: isAvail(o), fit: !item.sized || o.sizes.includes(mine) }));
+  const ok = rows.filter(r => r.avail && r.fit);
+  const best = ok.length ? ok.reduce((a, b) => b.o.price < a.o.price ? b : a) : null;
+  rows.sort((a, b) => ((b.avail && b.fit) - (a.avail && a.fit)) || a.o.price - b.o.price);
+
+  const avail = rows.filter(r => r.avail);
+  const brands = [...new Set(avail.map(r => r.o.brand))];
+  if (brands.length > 1) {
+    note += `<div class="brand-summary">🏷️ <b>Brands differ by app.</b> ${avail.map(r => `<b>${r.o.app}</b> → ${esc(r.o.brand)}`).join(' · ')}.<br>Pick the brand you actually use, not just the lowest price.</div>`;
+  }
+  if (!ok.length) note += `<div class="info-banner warn">😕 Nothing here is in stock ${item.sized ? 'in your size ' : ''}at your pincode.</div>`;
+  $(noteId).innerHTML = note;
+
+  $(resId).innerHTML = rows.map(r => {
+    const o = r.o, a = APPS[o.app], good = r.avail && r.fit, idx = item.offers.indexOf(o);
+    let tag = '';
+    if (best && r.o === best.o) tag = `<span class="p-tag">✅ Cheapest${item.sized ? ' in your size' : ''}</span>`;
+    else if (!r.avail) tag = '<span class="p-tag warn">Not delivering here</span>';
+    else if (!r.fit) tag = `<span class="p-tag warn">Not in ${esc(mine)}</span>`;
+    const sizes = item.sized ? `<div class="p-sizes">${o.sizes.map(s => `<span class="${s === mine ? 'mine' : ''}">${esc(s)}</span>`).join('')}</div>` : '';
+    return `<article class="p-card ${good ? '' : 'na'} ${best && r.o === best.o ? 'best' : ''}">${tag}
+      <div class="p-img">${CAT_EMOJI[item.category]}<img src="${o.img}" alt="${esc(o.brand)}" loading="lazy" onerror="this.remove()"></div>
+      <div class="p-body">
+        <span class="p-app" style="background:${a.color}">${a.icon} ${o.app}</span>
+        <div class="p-brand">${esc(o.brand)}</div>
+        <div class="p-meta">${esc(item.label)} · ${a.eta} · delivery ${inr(a.fee)} (free over ${inr(a.freeAbove)})</div>
+        ${sizes}
+        <div class="p-price">${inr(o.price)}</div>
+        <button class="btn btn-primary" ${good ? '' : 'disabled'} onclick="addToCart('${key}',${idx})">Add to cart</button>
+      </div></article>`;
+  }).join('');
+}
+
+function logOrder(o) { const a = store.get('orders', []); a.push({ ...o, ts: Date.now() }); store.set('orders', a); }
+function addToCart(key, idx) {
+  const item = CATALOG[key], o = item.offers[idx], mine = item.sized ? mySize(item, activeProfile()) : null;
+  const pool = item.offers.filter(x => isAvail(x) && (!item.sized || x.sizes.includes(mine)));
+  const max = Math.max(o.price, ...pool.map(x => x.price)), saved = Math.max(0, max - o.price);
+  logOrder({ key, label: item.label, brand: o.brand, app: o.app, price: o.price, saved });
+  toast(saved ? `Added ${o.brand} from ${o.app} · you save ${inr(saved)} vs the priciest option` : `Added ${o.brand} from ${o.app}`);
+}
+
+/* ---------------- Compare tab ---------------- */
+const SUGGEST = ['milk', 'eggs', 'bread', 'sneakers', 't-shirt', 'jeans', 'lipstick', 'earrings', 'watch', 'earbuds'];
+function runCompare() {
+  const q = $('cmpInput').value.trim();
+  if (!q) { toast('Type something to compare'); return; }
+  const key = findItemKey(q);
+  if (!key) {
+    ctx.cmp = null; $('cmpResults').innerHTML = '';
+    $('cmpSizeNote').innerHTML = `<div class="info-banner warn">No match for “${esc(q)}” in the demo catalogue. Try: ${SUGGEST.join(', ')}.</div>`; return;
+  }
+  renderKey(key, 'cmp');
+}
+
+/* ---------------- Image & social search ---------------- */
+const STYLED_KEYS = Object.keys(CATALOG).filter(k => CATALOG[k].styled);
+function handleFile(f) {
+  if (!f || !f.type.startsWith('image/')) { toast('Please choose an image file'); return; }
+  const url = URL.createObjectURL(f);
+  $('dropInner').innerHTML = `<img src="${url}" alt="Your upload" />`;
+  analyze(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_.]+/g, ' '), 'your photo');
+}
+function analyze(hint, source) {
+  $('imgAnalysis').innerHTML = `<div class="scan"><span>🔍 Analyzing…</span><div class="scan-bar"><i id="scanFill"></i></div><span id="scanTxt">Detecting product…</span></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const f = $('scanFill'); if (f) f.style.width = '100%'; }));
+  ['Detecting product…', 'Reading style & category…', 'Matching catalogue…'].forEach((s, i) => setTimeout(() => { const t = $('scanTxt'); if (t) t.textContent = s; }, i * 450));
+  setTimeout(() => finishAnalyze(hint, source), 1500);
+}
+function finishAnalyze(hint, source) {
+  const key = findItemKey(hint), chips = STYLED_KEYS.map(k => `<button class="chip ${k === key ? 'active' : ''}" onclick="pickImgItem('${k}')">${CATALOG[k].label}</button>`).join('');
+  $('imgAnalysis').innerHTML = key
+    ? `<div class="info-banner" style="margin-top:1rem">✅ From ${esc(source)} this looks like <b>${esc(CATALOG[key].label)}</b>. Not right? Pick another:<div class="chip-row">${chips}</div></div>`
+    : `<div class="info-banner warn" style="margin-top:1rem">🤔 This demo can't read the picture itself. <b>What is it?</b> Tap one and we'll show every matching option with photos and brands.<div class="chip-row">${chips}</div></div>`;
+  if (key) renderKey(key, 'img'); else { $('imgNote').innerHTML = ''; $('imgResults').innerHTML = ''; ctx.img = null; }
+}
+function pickImgItem(k) {
+  renderKey(k, 'img');
+  document.querySelectorAll('#imgAnalysis .chip').forEach(c => c.classList.toggle('active', c.textContent === CATALOG[k].label));
+}
+function searchSocial() {
+  const raw = $('socialUrl').value.trim();
+  let u; try { u = new URL(raw); } catch (e) { toast('Paste a full link, e.g. https://www.instagram.com/p/…'); return; }
+  const host = u.hostname.replace('www.', '');
+  const net = /instagram/.test(host) ? 'Instagram' : /facebook|fb\./.test(host) ? 'Facebook' : /pinterest|pin\.it/.test(host) ? 'Pinterest' : null;
+  if (!net) { toast('Please paste an Instagram, Facebook or Pinterest link'); return; }
+  analyze(decodeURIComponent(u.pathname + ' ' + u.search).replace(/[-_/+=?&.]+/g, ' '), `the ${net} post`);
+}
+
+/* ---------------- Family list ---------------- */
+const AV = ['#00c853', '#7c4dff', '#ff007f', '#ff6200', '#00b0ff', '#c6a700'];
+function members() { return store.get('members', []); }
+function famItems() { return store.get('fam', []); }
+function seedMembers() {
+  if (store.get('seeded', false)) return;
+  store.set('members', [
+    { id: 1, name: 'Riya', cards: ['HDFC Millennia'], passes: ['Zepto Pass'] },
+    { id: 2, name: 'Arjun', cards: ['Swiggy HDFC'], passes: ['Amazon Prime'] },
+  ]);
+  store.set('seeded', true);
+}
+function renderFamily() {
+  const ms = members(), items = famItems();
+  $('memberList').innerHTML = ms.length ? ms.map((m, i) => `
+    <div class="member"><div class="av" style="background:${AV[i % AV.length]}">${esc(m.name[0] || '?').toUpperCase()}</div>
+      <div><b>${esc(m.name)}</b><small>${[...m.cards, ...m.passes].map(esc).join(' · ') || 'No cards or passes'}</small></div>
+      <button class="x" aria-label="Remove ${esc(m.name)}" onclick="removeMember(${m.id})">✕</button></div>`).join('') : '<div class="empty">Add the people who shop together.</div>';
+  $('famBy').innerHTML = ms.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('famItems').innerHTML = items.length ? items.map(it => {
+    const by = ms.find(m => m.id === it.by);
+    return `<li><span>${it.qty > 1 ? it.qty + '× ' : ''}${esc(CATALOG[it.key].label)} <small>added by ${esc(by ? by.name : '—')}</small></span><button aria-label="Remove item" onclick="removeFamItem(${it.id})">✕</button></li>`;
+  }).join('') : '<li class="empty" style="justify-content:center">The list is empty.</li>';
+  $('memCards').innerHTML = Object.keys(CARD_OFFERS).map(c => `<button type="button" class="chip" data-v="${esc(c)}" onclick="this.classList.toggle('active')">${esc(c)}</button>`).join('');
+  $('memPasses').innerHTML = Object.keys(PASSES).map(c => `<button type="button" class="chip" data-v="${esc(c)}" onclick="this.classList.toggle('active')">${esc(c)}</button>`).join('');
+}
+function addMember() {
+  const name = $('memName').value.trim();
+  if (!name) { toast('Enter a name'); return; }
+  const pick = id => [...document.querySelectorAll('#' + id + ' .chip.active')].map(c => c.dataset.v);
+  const ms = members(); ms.push({ id: Date.now(), name, cards: pick('memCards'), passes: pick('memPasses') });
+  store.set('members', ms); $('memName').value = ''; renderFamily(); toast(`${name} added`);
+}
+function removeMember(id) { store.set('members', members().filter(m => m.id !== id)); renderFamily(); $('assignResult').innerHTML = ''; }
+function parseQty(t) {
+  const m = t.toLowerCase().match(/(?:^|\s)(\d+|one|two|three|four|five|six)\b/);
+  if (!m) return 1; const w = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }; return Number(m[1]) || w[m[1]] || 1;
+}
+function addFamItem() {
+  const text = $('famItem').value.trim(), by = Number($('famBy').value);
+  if (!members().length) { toast('Add a member first'); return; }
+  if (!text) { toast('Type an item'); return; }
+  const key = findItemKey(text);
+  if (!key) { toast('Not in the demo catalogue — try milk, eggs, bread, butter, tomato…'); return; }
+  if (CATALOG[key].sized) { toast('Shoes & clothes depend on each person\'s size — add them from the Compare tab'); return; }
+  const a = famItems(); a.push({ id: Date.now(), key, by, qty: parseQty(text) }); store.set('fam', a);
+  $('famItem').value = ''; renderFamily();
+}
+function removeFamItem(id) { store.set('fam', famItems().filter(i => i.id !== id)); renderFamily(); }
+
+function planFor(items, ms) {
+  const apps = Object.keys(APPS);
+  const cheapestAt = (it, app) => { const os = CATALOG[it.key].offers.filter(o => o.app === app && isAvail(o)); return os.length ? os.reduce((a, b) => b.price < a.price ? b : a) : null; };
+  const cardFor = (m, app) => { let best = { pct: 0, name: '' }; m.cards.forEach(c => { const p = (CARD_OFFERS[c] || {})[app] || 0; if (p > best.pct) best = { pct: p, name: c }; }); return best; };
+  const groupCost = (app, idxs) => {
+    let best = null;
+    for (const m of ms) {
+      let sub = 0;
+      const card = cardFor(m, app);
+      for (const i of idxs) { const o = cheapestAt(items[i], app); if (!o) return { cost: Infinity }; sub += o.price * items[i].qty * (1 - card.pct / 100); }
+      const pass = m.passes.some(p => PASSES[p] === app);
+      const fee = pass || sub >= APPS[app].freeAbove ? 0 : APPS[app].fee;
+      const r = { cost: sub + fee, sub, fee, member: m, card, pass, app, idxs };
+      if (!best || r.cost < best.cost) best = r;
+    }
+    return best;
+  };
+  let assign = items.map(it => { let b = null; apps.forEach(a => { const o = cheapestAt(it, a); if (o && (!b || o.price < b.p)) b = { a, p: o.price }; }); return b.a; });
+  const total = a => [...new Set(a)].reduce((t, app) => t + groupCost(app, a.map((x, i) => x === app ? i : -1).filter(i => i >= 0)).cost, 0);
+  let cur = total(assign), improved = true, loops = 0;
+  while (improved && loops++ < 6) {
+    improved = false;
+    for (let i = 0; i < items.length; i++) for (const app of apps) {
+      if (app === assign[i]) continue;
+      const t = assign.slice(); t[i] = app; const c = total(t);
+      if (c < cur - 0.5) { assign = t; cur = c; improved = true; }
+    }
+  }
+  const groups = [...new Set(assign)].map(app => groupCost(app, assign.map((x, i) => x === app ? i : -1).filter(i => i >= 0)));
+  return { groups, total: cur, cheapestAt };
+}
+
+function autoAssign() {
+  const ms = members(), all = famItems();
+  if (!ms.length) { toast('Add at least one member'); return; }
+  if (!all.length) { toast('Add some items to the list first'); return; }
+  const items = all.filter(it => CATALOG[it.key].offers.some(isAvail)), dropped = all.length - items.length;
+  if (!items.length) { $('assignResult').innerHTML = '<div class="info-banner warn">None of these items are available at your pincode.</div>'; return; }
+  const plan = planFor(items, ms), plain = planFor(items, [{ id: 0, name: 'plain', cards: [], passes: [] }]);
+  const saved = Math.max(0, plain.total - plan.total);
+  const byMember = {};
+  plan.groups.forEach(g => { (byMember[g.member.id] = byMember[g.member.id] || { m: g.member, gs: [] }).gs.push(g); });
+  const cards = Object.values(byMember).map(({ m, gs }) => {
+    const idx = ms.findIndex(x => x.id === m.id);
+    const sub = gs.reduce((t, g) => t + g.cost, 0);
+    return `<div class="assign-card"><h4><span class="av" style="display:inline-flex;width:30px;height:30px;border-radius:50%;background:${AV[idx % AV.length]};color:#fff;align-items:center;justify-content:center">${esc(m.name[0]).toUpperCase()}</span>${esc(m.name)} orders</h4>
+      ${gs.map(g => `<p class="mini-label">${APPS[g.app].icon} ${g.app}</p><ul>${g.idxs.map(i => { const o = plan.cheapestAt(items[i], g.app); return `<li>${items[i].qty > 1 ? items[i].qty + '× ' : ''}${esc(o.brand)} — ${inr(o.price * items[i].qty)}</li>`; }).join('')}</ul>
+        <div class="why">${[g.card.pct ? `💳 ${esc(g.card.name)} (${g.card.pct}% off)` : '', g.pass ? `🎟️ pass: free delivery` : (g.fee === 0 ? '🚚 free-delivery threshold reached' : `🚚 delivery ${inr(g.fee)}`)].filter(Boolean).join(' · ')}</div>`).join('')}
+      <div class="tot">${inr(sub)}</div></div>`;
+  }).join('');
+  $('assignResult').innerHTML = `<div class="brand-summary" style="margin-top:1.2rem">⚡ <b>Optimised plan: ${inr(plan.total)}</b> instead of ${inr(plain.total)} if nobody used their cards or passes. <b>You save ${inr(saved)}.</b>${dropped ? `<br>${dropped} item(s) skipped — not deliverable at your pincode.` : ''}</div><div class="assign-grid">${cards}</div>`;
+  logOrder({ key: 'family', label: 'Family list', brand: 'Auto-assigned', app: plan.groups[0].app, price: plan.total, saved });
+}
+function shareFamily() {
+  const data = btoa(unescape(encodeURIComponent(JSON.stringify({ m: members(), f: famItems() }))));
+  const url = location.origin + location.pathname + '#fam=' + data;
+  if (navigator.share) navigator.share({ title: 'Our CompareKart list', url }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied — send it to your flatmates'));
+  else prompt('Copy this link', url);
+}
+function importFamily(hash) {
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(hash.slice(5)))));
+    if (confirm('Open the shared family list? It will replace the list on this device.')) { store.set('members', d.m || []); store.set('fam', d.f || []); store.set('seeded', true); }
+  } catch (e) { toast('That shared link looks broken'); }
+}
+
+/* ---------------- Price advisor ---------------- */
+function nextOccurrence(s, now = new Date()) {
+  for (const yr of [now.getFullYear(), now.getFullYear() + 1]) {
+    const start = new Date(yr, s.month, s.day), end = new Date(yr, s.month, s.day + s.len);
+    if (end >= now) return { start, days: Math.max(0, Math.ceil((start - now) / 864e5)), live: start <= now };
+  }
+}
+function renderAdvisorStatic() {
+  $('advItem').innerHTML = Object.keys(CATALOG).map(k => `<option value="${k}">${esc(CATALOG[k].label)}</option>`).join('');
+  const cal = SALES.map(s => ({ s, ...nextOccurrence(s) })).sort((a, b) => a.days - b.days);
+  $('saleCalendar').innerHTML = cal.map(c => `<div class="sale-item"><span>${c.s.apps.join(' · ')}</span><b>${esc(c.s.name)}</b><div class="d">${c.live ? 'LIVE now' : c.days + ' days'}</div><span>up to ~${c.s.drop}% off · ${c.s.cats.join(', ')}</span></div>`).join('');
+}
+function runAdvisor() {
+  const key = $('advItem').value, item = CATALOG[key];
+  const pool = item.offers.filter(isAvail);
+  if (!pool.length) { $('advResult').innerHTML = '<div class="info-banner warn">Not available at your pincode.</div>'; return; }
+  const o = pool.reduce((a, b) => b.price < a.price ? b : a);
+  const hist = priceHistory(key, o), prices = hist.map(h => h.price);
+  const avg = prices.reduce((a, b) => a + b, 0) / prices.length, low = hist.reduce((a, b) => b.price < a.price ? b : a);
+  const next = nextSaleFor(item.category);
+  let cls = 'good', head, body;
+  if (item.category !== 'grocery' && next && next.live) {
+    cls = 'wait'; head = '🔥 A sale is live right now';
+    body = `<b>${esc(next.name)}</b> is on. Check the apps for up to ~${next.drop}% off. Expected deal price ≈ <b>${inr(o.price * (1 - next.drop / 100))}</b>.`;
+  } else if (item.category !== 'grocery' && next && next.days <= 30 && next.drop >= 15) {
+    cls = 'wait'; head = `⏳ Wait — ${esc(next.name)} is ${next.days} days away`;
+    body = `Past years, ${item.category} dropped ~${next.drop}% in this sale. ${inr(o.price)} today could become about <b>${inr(o.price * (1 - next.drop / 100))}</b>. Unless you need it urgently, wait.`;
+  } else if (o.price <= avg * 0.97) {
+    head = '✅ Genuinely good price'; body = `${inr(o.price)} is ${Math.round((1 - o.price / avg) * 100)}% below its 12-month average (${inr(avg)}). ${next && item.category !== 'grocery' ? `The next big sale is ${next.days} days away, but it may not beat this.` : 'Go for it.'}`;
+  } else {
+    cls = 'wait'; head = '🤔 Fair price, not a great one';
+    body = `Today's ${inr(o.price)} is near the 12-month average (${inr(avg)}). ${next && item.category !== 'grocery' ? `${esc(next.name)} is in ${next.days} days.` : 'Prices on groceries change often — buy if you need it.'}`;
+  }
+  const max = Math.max(...prices);
+  $('advResult').innerHTML = `<div class="verdict"><div class="verdict-box ${cls}"><div class="big">${head}</div><p>${body}</p>
+    <p style="margin-top:.6rem"><b>Cheapest app:</b> ${o.app} (${esc(o.brand)}) · <b>12-month low:</b> ${inr(low.price)} in ${low.label}${low.sale ? ' (' + esc(low.sale) + ')' : ''}</p></div>
+    <div class="chart" role="img" aria-label="12 month price chart">${hist.map((h, i) => `<div class="bar ${h.sale ? 'sale' : ''} ${i === hist.length - 1 ? 'now' : ''}" title="${h.label}: ${inr(h.price)}${h.sale ? ' — ' + esc(h.sale) : ''}"><span>${inr(h.price).replace('₹', '')}</span><i style="height:${Math.max(6, h.price / max * 100)}%"></i>${h.label}</div>`).join('')}</div></div>
+    <p class="hint">Pink bars = past sale months. Yellow = today. History here is simulated from typical sale patterns.</p>`;
+}
+
+/* ---------------- Voice-to-Cart ---------------- */
+const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12 };
+function parseVoice(raw) {
+  let t = ' ' + raw.toLowerCase().replace(/\b(rupees?|rs\.?|inr)\s*/g, '₹').replace(/[!?]/g, ' ').replace(/\.(\s|$)/g, ' ') + ' ';
+  const items = [], missing = [];
+  for (const name of Object.keys(RECIPES)) {
+    const re = new RegExp('(?:ingredients\\s+)?(?:for\\s+|to make\\s+)?' + name, 'g');
+    if (re.test(t)) { RECIPES[name].forEach(k => items.push({ key: k, qty: 1, cap: null, from: name })); t = t.replace(re, ' , '); }
+  }
+  const filler = /\b(i|we)\s*(?:need|want|would like|am looking for|also need)\b|\bget me\b|\bgive me\b|\bplease\b|\bsome\b|\bbuy\b|\badd\b|\bto my cart\b|\bcan you\b|\bingredients for\b|\bokay\b|\bso\b/g;
+  t.split(/,|;|\band\b|\bthen\b|\balso\b|\bplus\b/).forEach(seg => {
+    seg = seg.replace(filler, ' ').replace(/\s+/g, ' ').trim();
+    if (!seg) return;
+    let cap = null;
+    const cm = seg.match(/(?:under|below|less than|within|upto|up to|max(?:imum)?|budget of)\s*₹?\s*(\d+)/);
+    if (cm) { cap = Number(cm[1]); seg = seg.replace(cm[0], ' ').trim(); }
+    let qty = 1;
+    const qm = seg.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten|dozen|a couple of|a|an)\s+/);
+    if (qm) { qty = qm[1] === 'a couple of' ? 2 : (Number(qm[1]) || NUMW[qm[1]] || 1); seg = seg.slice(qm[0].length); }
+    const key = findItemKey(seg);
+    if (key) items.push({ key, qty, cap, from: null }); else if (seg.length > 2) missing.push(seg);
+  });
+  const merged = [];
+  items.forEach(it => { const m = merged.find(x => x.key === it.key && x.cap === it.cap); if (m) m.qty += it.qty; else merged.push({ ...it }); });
+  return { items: merged, missing };
+}
+
+function buildCarts(items) {
+  const prof = activeProfile(), lines = [], skipped = [];
+  for (const it of items) {
+    const item = CATALOG[it.key]; let pool = item.offers.filter(isAvail);
+    if (item.sized) {
+      if (!prof) { skipped.push({ it, why: 'needs your size — take the Size quiz first' }); continue; }
+      const m = mySize(item, prof); pool = pool.filter(o => o.sizes.includes(m));
+    }
+    if (!pool.length) { skipped.push({ it, why: 'not available at your pincode' + (item.sized ? ' in your size' : '') }); continue; }
+    if (it.cap) {
+      const under = pool.filter(o => o.price <= it.cap);
+      if (!under.length) { skipped.push({ it, why: `nothing under ${inr(it.cap)} (cheapest is ${inr(Math.min(...pool.map(o => o.price)))})` }); continue; }
+      pool = under;
+    }
+    lines.push({ it, item, pool });
+  }
+  const cheapest = p => p.reduce((a, b) => b.price < a.price ? b : a);
+  const cost = sel => {
+    const by = {}; sel.forEach(s => { (by[s.offer.app] = by[s.offer.app] || []).push(s); });
+    let sub = 0, fees = 0;
+    Object.entries(by).forEach(([app, arr]) => { const s = arr.reduce((t, x) => t + x.offer.price * x.line.it.qty, 0); sub += s; fees += s >= APPS[app].freeAbove ? 0 : APPS[app].fee; });
+    return { sub, fees, total: sub + fees };
+  };
+  const carts = [];
+  if (lines.length) {
+    const split = lines.map(line => ({ line, offer: cheapest(line.pool) }));
+    carts.push({ title: '🧩 Split basket', note: 'Cheapest item from each app', sel: split, ...cost(split) });
+    let bs = null;
+    for (const app of Object.keys(APPS)) {
+      const sel = []; let all = true;
+      for (const line of lines) { const p = line.pool.filter(o => o.app === app); if (!p.length) { all = false; break; } sel.push({ line, offer: cheapest(p) }); }
+      if (!all) continue;
+      const c = cost(sel); if (!bs || c.total < bs.total) bs = { title: `📦 Everything from ${app}`, note: 'One delivery, one checkout', sel, ...c };
+    }
+    if (bs) carts.push(bs);
+    carts.sort((a, b) => a.total - b.total);
+  }
+  return { carts, skipped };
+}
+
+let lastCarts = [];
+function runVoiceCart() {
+  const text = $('voiceText').value.trim();
+  if (!text) { toast('Say or type your list first'); return; }
+  const { items, missing } = parseVoice(text);
+  const { carts, skipped } = buildCarts(items);
+  lastCarts = carts;
+  let h = `<div class="parsed">${items.map(i => `<span>${i.qty > 1 ? i.qty + '× ' : ''}${esc(CATALOG[i.key].label)}${i.cap ? ' ≤ ' + inr(i.cap) : ''}</span>`).join('')}${missing.map(m => `<span class="miss" title="Not in the demo catalogue">❓ ${esc(m)}</span>`).join('')}</div>`;
+  if (!items.length) h += '<div class="info-banner warn">I couldn\'t find any products. Try: “two cold coffees, bread and eggs”.</div>';
+  if (!loc() && items.length) h += '<div class="info-banner warn">📍 Set your pincode above for accurate availability.</div>';
+  skipped.forEach(s => { h += `<div class="info-banner warn">⚠️ <b>${esc(CATALOG[s.it.key].label)}</b>: ${esc(s.why)}.</div>`; });
+  h += `<div class="cart-options">${carts.map((c, ci) => `<div class="cart-opt ${ci === 0 ? 'win' : ''}"><h4>${c.title} ${ci === 0 ? '<span class="p-tag" style="position:static;margin-left:.4rem">Cheapest</span>' : ''}</h4><p class="hint" style="margin:-.3rem 0 .6rem">${c.note}</p>
+      ${c.sel.map(s => `<div class="cart-line"><span>${s.line.it.qty > 1 ? s.line.it.qty + '× ' : ''}${esc(s.line.item.label)} · ${esc(s.offer.brand)} <small>(${s.offer.app})</small></span><b>${inr(s.offer.price * s.line.it.qty)}</b></div>`).join('')}
+      <div class="cart-line"><span>Delivery fees</span><b>${c.fees ? inr(c.fees) : 'FREE'}</b></div>
+      <div class="cart-total"><span>Total</span><span>${inr(c.total)}</span></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.8rem" onclick="preloadCart(${ci})">🛒 Preload this cart</button></div>`).join('')}</div>`;
+  $('voiceResult').innerHTML = h;
+}
+function preloadCart(ci) {
+  const c = lastCarts[ci]; if (!c) return;
+  c.sel.forEach(s => {
+    const max = Math.max(...s.line.pool.map(o => o.price)), saved = Math.max(0, (max - s.offer.price) * s.line.it.qty);
+    logOrder({ key: s.line.it.key, label: s.line.item.label, brand: s.offer.brand, app: s.offer.app, price: s.offer.price * s.line.it.qty, saved });
+  });
+  toast(`Cart preloaded — ${c.sel.length} items, ${inr(c.total)} total ✔`);
+}
+function voiceSample() {
+  $('voiceText').value = 'I need ingredients for butter chicken, two cold coffees, and a Type-C cable under ₹300';
+  runVoiceCart();
+}
+function initVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('micBtn');
+  if (!SR) {
+    $('voiceSupport').textContent = 'This browser has no live speech recognition (e.g. Firefox). Tap the box and use your keyboard\'s 🎙 dictation key, or just type, then press “Build my carts”. Everything else works the same.';
+    mic.addEventListener('click', () => { $('voiceText').focus(); toast('Live voice isn\'t available here — type or use keyboard dictation'); });
+    return;
+  }
+  $('voiceSupport').textContent = 'Hold the mic, speak, release. Your browser may ask for microphone permission.';
+  let rec = null, finalText = '';
+  const start = e => {
+    e.preventDefault(); if (rec) return;
+    rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.continuous = true;
+    finalText = $('voiceText').value.trim(); finalText = finalText ? finalText + ' ' : '';
+    rec.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
+      $('voiceText').value = (finalText + interim).trim();
+    };
+    rec.onerror = ev => toast(ev.error === 'not-allowed' ? 'Microphone is blocked — allow it in the address bar' : 'Voice error: ' + ev.error);
+    rec.onend = () => { mic.classList.remove('on'); $('micLabel').textContent = 'Hold to talk'; const had = rec; rec = null; if (had && $('voiceText').value.trim()) runVoiceCart(); };
+    try { rec.start(); mic.classList.add('on'); $('micLabel').textContent = 'Listening… release to finish'; } catch (err) { rec = null; }
+  };
+  const stop = () => { if (rec) rec.stop(); };
+  mic.addEventListener('pointerdown', start);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => mic.addEventListener(ev, stop));
+  mic.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+  mic.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+}
+
+/* ---------------- Savings Wrapped ---------------- */
+let wrapPeriod = 'year', storyIdx = 0, storyTimer = null, storyCards = [];
+function setWrapPeriod(p) {
+  wrapPeriod = p;
+  $('wrapYear').classList.toggle('active', p === 'year'); $('wrapMonth').classList.toggle('active', p === 'month');
+  startStory();
+}
+function wrappedCards() {
+  const now = new Date(), yr = now.getFullYear();
+  const orders = store.get('orders', []).filter(o => { const d = new Date(o.ts); return d.getFullYear() === yr && (wrapPeriod === 'year' || d.getMonth() === now.getMonth()); });
+  const demo = wrapPeriod === 'year'
+    ? { saved: 4286, count: 37, topApp: 'Zepto', mid: { label: 'Maggi 4-pack', app: 'Zepto', price: 52, time: '1:42 AM' } }
+    : { saved: 412, count: 4, topApp: 'Blinkit', mid: { label: 'Cold coffee', app: 'Blinkit', price: 30, time: '12:58 AM' } };
+  const saved = demo.saved + orders.reduce((t, o) => t + (o.saved || 0), 0), count = demo.count + orders.length;
+  const night = orders.filter(o => new Date(o.ts).getHours() < 5).sort((a, b) => a.price - b.price)[0];
+  const mid = night ? { label: night.brand, app: night.app, price: night.price, time: new Date(night.ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) } : demo.mid;
+  const tally = {}; orders.forEach(o => tally[o.app] = (tally[o.app] || 0) + 1);
+  const topApp = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0] || demo.topApp;
+  const city = (loc() && loc().zone !== 'X') ? loc().city : 'your city';
+  const scale = wrapPeriod === 'year' ? 60 : 8, pct = Math.min(99, Math.max(1, Math.round(100 - saved / scale)));
+  const title = saved > 5000 ? 'Deal Legend' : saved > 2500 ? 'Deal Sniper' : saved > 800 ? 'Deal Hunter' : saved > 200 ? 'Smart Saver' : 'Bargain Rookie';
+  const label = wrapPeriod === 'year' ? `${yr}` : now.toLocaleString('en-IN', { month: 'long' });
+  const sample = orders.length === 0;
+  return { sample, cards: [
+    { g: ['#0f0c29', '#7b2ff7'], e: '🎁', k: `COMPAREKART · ${label}`, v: 'Your Savings Wrapped', s: sample ? 'Sample numbers — add items to cart and these become yours' : 'Here is how smart you shopped' },
+    { g: ['#00b09b', '#0a6e4d'], e: '💸', k: 'You saved', v: inr(saved), s: `across ${count} orders by picking the right app, brand and size` },
+    { g: ['#ff0844', '#7b2ff7'], e: '🌙', k: 'Cheapest midnight impulse buy', v: mid.label, s: `${inr(mid.price)} on ${mid.app} at ${mid.time}. No regrets.` },
+    { g: ['#f7971e', '#e4308a'], e: APPS[topApp] ? APPS[topApp].icon : '🏆', k: 'Your go-to app', v: topApp, s: 'Where you found the best deals most often' },
+    { g: ['#1e3c72', '#00c6ff'], e: '🏆', k: `Deal Hunter Rank · ${city}`, v: `Top ${pct}%`, s: `You're a “${title}” in ${city}`, rows: [['Rank title', title], ['Total saved', inr(saved)], ['Orders', String(count)]] },
+    { g: ['#0f0c29', '#00ff66'], e: '✨', k: 'See you next time', v: 'Keep hunting', s: 'compare-kart · stop overpaying' },
+  ] };
+}
+function cardHtml(c) {
+  return `<div class="e">${c.e}</div><div class="k">${esc(c.k)}</div><div class="v" style="${c.v.length > 10 ? 'font-size:2.2rem' : ''}">${esc(c.v)}</div><div class="s">${esc(c.s)}</div>
+    ${c.rows ? `<div class="rows">${c.rows.map(r => `<div><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}</div>` : ''}<div class="brandmark">✦ COMPAREKART</div>`;
+}
+function startStory() { storyCards = wrappedCards().cards; storyIdx = 0; renderStory(); }
+function renderWrappedIfOpen() { if (!$('panel-wrapped').hidden) startStory(); }
+function renderStory() {
+  clearTimeout(storyTimer);
+  const c = storyCards[storyIdx];
+  $('story').style.background = `linear-gradient(160deg, ${c.g[0]}, ${c.g[1]})`;
+  $('storyBars').innerHTML = storyCards.map((_, i) => `<i class="${i < storyIdx ? 'done' : i === storyIdx ? 'cur' : ''}"><b></b></i>`).join('');
+  $('storyCard').innerHTML = cardHtml(c);
+  if (storyIdx < storyCards.length - 1) storyTimer = setTimeout(() => storyStep(1), 5000);
+  else $('storyBars').lastElementChild.classList.add('done'), $('storyBars').lastElementChild.classList.remove('cur');
+}
+function storyStep(d) { storyIdx = Math.min(storyCards.length - 1, Math.max(0, storyIdx + d)); renderStory(); }
+
+function drawCard(c) {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, c.g[0]); g.addColorStop(1, c.g[1]);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,0.07)'; [[900, 300, 380], [150, 1500, 460], [980, 1700, 240]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
+  x.textAlign = 'center'; x.fillStyle = '#fff';
+  const F = "'Outfit','Segoe UI',sans-serif";
+  x.font = `220px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif`; x.fillText(c.e, W / 2, 560);
+  x.globalAlpha = 0.85; x.font = `800 42px ${F}`; x.fillText(c.k.toUpperCase(), W / 2, 720); x.globalAlpha = 1;
+  let fs = 190; do { x.font = `900 ${fs}px ${F}`; fs -= 8; } while (x.measureText(c.v).width > W - 140 && fs > 60);
+  x.fillText(c.v, W / 2, 940);
+  x.font = `500 52px ${F}`; x.globalAlpha = 0.93;
+  let line = '', y = 1060; const words = c.s.split(' ');
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > W - 200 && line) { x.fillText(line, W / 2, y); y += 72; line = w; } else line = t; }
+  x.fillText(line, W / 2, y); x.globalAlpha = 1;
+  if (c.rows) c.rows.forEach((r, i) => {
+    const ry = 1300 + i * 120; x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.roundRect ? x.roundRect(120, ry, W - 240, 92, 24) : x.rect(120, ry, W - 240, 92); x.fill();
+    x.fillStyle = '#fff'; x.font = `700 40px ${F}`; x.textAlign = 'left'; x.fillText(r[0], 160, ry + 60); x.textAlign = 'right'; x.fillText(r[1], W - 160, ry + 60); x.textAlign = 'center';
+  });
+  x.globalAlpha = 0.9; x.font = `800 40px ${F}`; x.fillText('✦ COMPAREKART', W / 2, 1810); x.globalAlpha = 1;
+  return cv;
+}
+async function shareStory(kind) {
+  const c = storyCards[storyIdx]; if (!c) return;
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  const cv = drawCard(c), blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) { toast('Could not create the image on this browser'); return; }
+  const file = new File([blob], 'comparekart-wrapped.png', { type: 'image/png' });
+  const text = `I've saved ${inr(wrappedCards().cards[1] ? parseInt(wrappedCards().cards[1].v.replace(/[^\d]/g, '')) : 0)} with CompareKart 🛒 ${SITE_URL}`;
+  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'comparekart-wrapped.png'; document.body.appendChild(a); a.click(); a.remove(); };
+  if (kind !== 'download' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'My CompareKart Savings Wrapped', text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  download();
+  if (kind === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  else if (kind === 'facebook') window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(SITE_URL), '_blank', 'noopener');
+  toast(kind === 'instagram' ? 'Image saved ✔ Open Instagram → + → Story → pick it from your gallery' : kind === 'download' ? 'Image saved ✔' : 'Image saved ✔ Attach it to your story or post');
+}
+
+/* ---------------- Init ---------------- */
+function init() {
+  $('darkModeBtn').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+  TABS.forEach(t => $('tab-' + t).addEventListener('click', () => showTab(t)));
+  $('cmpChips').innerHTML = SUGGEST.map(s => `<button class="chip" onclick="$('cmpInput').value='${s}';runCompare()">${s}</button>`).join('');
+  $('cmpInput').addEventListener('keydown', e => { if (e.key === 'Enter') runCompare(); });
+  $('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') savePincode(); });
+  $('imgFile').addEventListener('change', e => handleFile(e.target.files[0]));
+  const dz = $('dropZone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  dz.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+  if (location.hash.startsWith('#fam=')) importFamily(location.hash);
+  seedMembers(); renderPinStatus(); renderProfiles(); renderFamily(); renderAdvisorStatic(); initVoice();
+  const h = location.hash.replace('#', '');
+  showTab(h.startsWith('fam=') ? 'family' : h || 'compare');
+}
+init();

@@ -399,6 +399,7 @@
   </a>
   <ul class="nav-links" id="navLinks">
     <li><a href="index.html" class="active">Home</a></li>
+    <li><a href="smart-shop.html">Smart Shop ✨</a></li>
     <li><a href="faq-quiz.html">FAQ, Quiz & Packages</a></li>
     <li><a href="contact.html">Contact</a></li>
     <li><a href="waitlist.html" class="nav-cta" style="background:linear-gradient(135deg, #00ff66, #00f0ff) !important;box-shadow:0 0 15px rgba(0,255,102,0.25);">Join Waitlist 🚀</a></li>
@@ -432,6 +433,13 @@
 
     <!-- Left Column Bottom: Coupon, Search, Actions -->
     <div class="hero-left-bottom">
+      <!-- Delivery pincode (shared with Smart Shop) -->
+      <div id="homePinBar" style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;width:100%;margin-bottom:1rem;padding:.4rem .5rem .4rem 1rem;background:var(--bg-glass);border:1.5px solid var(--border-color);border-radius:100px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">
+        <span aria-hidden="true">📍</span>
+        <input id="homePin" inputmode="numeric" maxlength="6" placeholder="Delivery pincode" aria-label="Delivery pincode" style="flex:1;min-width:120px;border:none;background:transparent;font:inherit;font-size:.9rem;color:var(--text-primary);outline:none;" />
+        <button id="homePinBtn" class="btn btn-primary" onclick="saveHomePin()" style="padding:.45rem 1.1rem;font-size:.8rem;border-radius:100px;">Check availability</button>
+        <span id="homePinStatus" style="font-size:.75rem;font-weight:700;color:var(--text-muted);padding-right:.5rem;">See what's in stock near you</span>
+      </div>
       <!-- Coupon Badge for First-Time Users -->
       <div class="promo-coupon-badge" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--bg-glass); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1.5px dashed var(--purple); border-radius:12px; padding:0.6rem 1rem; margin-bottom:1.5rem; width:100%; box-shadow:0 0 15px rgba(191,85,236,0.15); animation:fadeUp 0.8s 0.25s ease both;">
         <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px;">
@@ -754,6 +762,27 @@
   </div>
 </section>
 
+<!-- SMART SHOP TEASER -->
+<section class="section" id="smart-shop-teaser">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:3.5rem;">
+      <div class="section-badge">✨ New · Smart Shop</div>
+      <h2 class="section-title">Shopping that knows <span class="gradient-text">your pincode, brand &amp; size</span></h2>
+      <p class="section-subtitle" style="margin:0 auto;">Nine new tools that go beyond "cheapest". They show what's actually available, in your size, in the brand you like.</p>
+    </div>
+    <div class="grid-3">
+      <a href="smart-shop.html#compare" class="card" style="border-top:4px solid #10b981;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(16,185,129,0.1);">📍</div><h3 class="feature-title" style="color:#10b981;">Pincode availability</h3><p class="feature-desc">Tell us where you are and we only show apps that deliver there, with real delivery times.</p></a>
+      <a href="smart-shop.html#compare" class="card" style="border-top:4px solid #7c3aed;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(124,58,237,0.1);">🏷️</div><h3 class="feature-title" style="color:#7c3aed;">Brands &amp; photos</h3><p class="feature-desc">Search "milk" and see Amul on Blinkit but Mother Dairy on Zepto. Shoes, makeup and jewelry always come with photos.</p></a>
+      <a href="smart-shop.html#image" class="card" style="border-top:4px solid #ec4899;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(236,72,153,0.1);">📸</div><h3 class="feature-title" style="color:#ec4899;">Find it from a photo</h3><p class="feature-desc">Upload a picture or an Instagram / Facebook screenshot and we'll find matching products.</p></a>
+      <a href="smart-shop.html#sizes" class="card" style="border-top:4px solid #f97316;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(249,115,22,0.1);">👟</div><h3 class="feature-title" style="color:#f97316;">Size profiles</h3><p class="feature-desc">A quick quiz saves your shoe and clothing size, so "cheapest" always means cheapest in your size.</p></a>
+      <a href="smart-shop.html#family" class="card" style="border-top:4px solid #3b82f6;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(59,130,246,0.1);">👨‍👩‍👧</div><h3 class="feature-title" style="color:#3b82f6;">Family &amp; flatmate list</h3><p class="feature-desc">One shared list. Each item goes to whoever has the best card offer, pass or free-delivery threshold.</p></a>
+      <a href="smart-shop.html#advisor" class="card" style="border-top:4px solid #f59e0b;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(245,158,11,0.1);">📉</div><h3 class="feature-title" style="color:#f59e0b;">Buy now or wait?</h3><p class="feature-desc">Checks past sale cycles (Big Billion Days, Great Indian Festival…) and tells you if a bigger sale is days away.</p></a>
+      <a href="smart-shop.html#voice" class="card" style="border-top:4px solid #ff007f;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(255,0,127,0.1);">🎙️</div><h3 class="feature-title" style="color:#ff007f;">Voice-to-Cart</h3><p class="feature-desc">Hold the mic and ramble. We parse everything, compare prices and preload the cheapest carts.</p></a>
+      <a href="smart-shop.html#wrapped" class="card" style="border-top:4px solid #bf55ec;text-decoration:none;color:inherit;"><div class="feature-icon" style="background:rgba(191,85,236,0.1);">🎁</div><h3 class="feature-title" style="color:#bf55ec;">Savings Wrapped</h3><p class="feature-desc">Spotify-style story cards of your savings. Post them to Instagram or WhatsApp in one tap.</p></a>
+      <a href="smart-shop.html" class="card" style="border-top:4px solid #00c853;text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(135deg,rgba(0,255,102,0.08),rgba(0,240,255,0.08));"><div class="feature-icon" style="background:rgba(0,200,83,0.12);">✨</div><h3 class="feature-title">Open Smart Shop →</h3><p class="feature-desc">Try every tool in one place.</p></a>
+    </div>
+  </div>
+</section>
 <!-- HOW IT WORKS -->
 <section class="section" style="background:var(--bg-secondary);border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color);">
   <div class="container">
@@ -839,7 +868,7 @@
       <span class="nav-logo-text" style="font-size:1.1rem;background:linear-gradient(135deg,#00ff66,#00f0ff);-webkit-background-clip:text;background-clip:text;">CompareKart</span>
     </a>
     
-    <div class="footer-links"><a href="index.html">Home</a><a href="faq-quiz.html">FAQ, Quiz & Packages</a><a href="contact.html">Contact</a><a href="waitlist.html">Waitlist</a><a href="#optimizer">Optimizer</a></div>
+    <div class="footer-links"><a href="index.html">Home</a><a href="smart-shop.html">Smart Shop</a><a href="faq-quiz.html">FAQ, Quiz & Packages</a><a href="contact.html">Contact</a><a href="waitlist.html">Waitlist</a><a href="#optimizer">Optimizer</a></div>
 
     <!-- Real Social Links -->
     <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;">
@@ -1753,5 +1782,30 @@
   // Initialize
   renderEmptyResults();
 </script>
-</body>
+
+<!-- Voice-to-Cart shortcut -->
+<style>
+  #homeVoiceBtn { position:fixed; bottom:5.6rem; right:2rem; z-index:999; display:flex; align-items:center; gap:8px; padding:.7rem 1.1rem; border-radius:100px; background:linear-gradient(135deg,#ff007f,#bf55ec); color:#fff !important; font:800 .85rem 'DM Sans',sans-serif; text-decoration:none; box-shadow:0 8px 24px rgba(255,0,127,.35); transition:transform .2s ease, box-shadow .2s ease; }
+  #homeVoiceBtn:hover { transform:translateY(-3px) scale(1.03); box-shadow:0 12px 30px rgba(255,0,127,.45); }
+  #homeVoiceBtn .mic { font-size:1.25rem; animation:micWobble 2.4s ease-in-out infinite; }
+  @keyframes micWobble { 0%,100% { transform:rotate(0) } 50% { transform:rotate(-12deg) scale(1.1) } }
+  @media (max-width:640px) { #homeVoiceBtn span.t { display:none; } #homeVoiceBtn { padding:.8rem; right:1.2rem; bottom:5rem; } }
+</style>
+<a href="smart-shop.html#voice" id="homeVoiceBtn" aria-label="Voice-to-Cart: speak your shopping list" title="Speak your shopping list"><span class="mic">🎙️</span><span class="t">Voice-to-Cart</span></a>
+<script>
+(function () {
+  var P = [['11','Delhi NCR'],['12','Delhi NCR'],['20','Delhi NCR'],['40','Mumbai'],['41','Mumbai'],['56','Bengaluru']];
+  var st = document.getElementById('homePinStatus'), inp = document.getElementById('homePin');
+  function cityOf(p) { for (var i = 0; i < P.length; i++) if (p.indexOf(P[i][0]) === 0) return P[i][1]; return null; }
+  function show(p) { var c = cityOf(p); st.textContent = c ? '✅ ' + p + ' · ' + c + ' · quick delivery' : '✅ ' + p + ' · Amazon & Flipkart only'; st.style.color = '#059669'; inp.value = p; }
+  window.saveHomePin = function () {
+    var p = inp.value.trim();
+    if (!/^\d{6}$/.test(p)) { st.textContent = 'Enter a valid 6-digit pincode'; st.style.color = '#e11d48'; return; }
+    try { localStorage.setItem('ck_pin', JSON.stringify(p)); } catch (e) {}
+    show(p);
+  };
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') window.saveHomePin(); });
+  try { var s = JSON.parse(localStorage.getItem('ck_pin') || 'null'); if (s) show(s); } catch (e) {}
+})();
+</script></body>
 </html>

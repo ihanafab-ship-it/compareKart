@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Shop — CompareKart</title>
+  <meta name="description" content="CompareKart Smart Shop: pincode availability, brand-aware comparison, image and Instagram search, size profiles, family lists, sale-cycle price advisor, Savings Wrapped and Voice-to-Cart." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="smart-shop.css" />
+</head>
+<body>
+<script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');</script>
+
+<!-- NAVBAR -->
+<nav class="navbar scrolled" id="navbar">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon" style="background:linear-gradient(135deg,#00ff66,#00f0ff);box-shadow:0 0 15px rgba(0,255,102,0.3)">✦</div>
+    <span class="nav-logo-text" style="background:linear-gradient(135deg,#00ff66,#00f0ff);-webkit-background-clip:text;background-clip:text;">CompareKart</span>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="smart-shop.html" class="active">Smart Shop ✨</a></li>
+    <li><a href="faq-quiz.html">FAQ, Quiz & Packages</a></li>
+    <li><a href="contact.html">Contact</a></li>
+    <li><a href="waitlist.html" class="nav-cta" style="background:linear-gradient(135deg,#00ff66,#00f0ff) !important;box-shadow:0 0 15px rgba(0,255,102,0.25)">Join Waitlist 🚀</a></li>
+  </ul>
+  <div class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')"><span></span><span></span><span></span></div>
+</nav>
+
+<main class="ss-page">
+  <header class="ss-header container">
+    <div class="section-badge">✨ Smart Shop</div>
+    <h1 class="section-title">Shop the way <span class="gradient-text">you</span> shop</h1>
+    <p class="ss-sub">Your pincode, your brands, your sizes, your style. Compare every option, not just the cheapest.</p>
+
+    <!-- Pincode bar (shared with home page via localStorage) -->
+    <div class="pin-bar" id="pinBar">
+      <span class="pin-icon">📍</span>
+      <input id="pinInput" inputmode="numeric" maxlength="6" placeholder="Enter delivery pincode (e.g. 110001)" aria-label="Delivery pincode" />
+      <button class="btn btn-primary" id="pinSaveBtn" onclick="savePincode()">Set location</button>
+      <span class="pin-status" id="pinStatus">Not set</span>
+    </div>
+    <p class="demo-note">Demo mode: prices and stock come from sample data, not live app feeds.</p>
+  </header>
+
+  <!-- TABS -->
+  <div class="container">
+    <div class="ss-tabs" role="tablist" id="ssTabs">
+      <button role="tab" data-tab="compare" id="tab-compare">🔎 Compare</button>
+      <button role="tab" data-tab="image" id="tab-image">📸 Image & Social Search</button>
+      <button role="tab" data-tab="sizes" id="tab-sizes">👟 My Sizes</button>
+      <button role="tab" data-tab="family" id="tab-family">👨‍👩‍👧 Family List</button>
+      <button role="tab" data-tab="advisor" id="tab-advisor">📉 Price Advisor</button>
+      <button role="tab" data-tab="voice" id="tab-voice">🎙️ Voice-to-Cart</button>
+      <button role="tab" data-tab="wrapped" id="tab-wrapped">🎁 Savings Wrapped</button>
+    </div>
+
+    <!-- 1. COMPARE -->
+    <section class="ss-panel" id="panel-compare" role="tabpanel">
+      <div class="panel-head">
+        <h2>Brand-aware comparison</h2>
+        <p>Type something generic like <b>milk</b>, <b>shoes</b>, <b>lipstick</b> or <b>earrings</b>. We show which <b>brand</b> each app actually stocks at your pincode, with photos for style items.</p>
+      </div>
+      <div class="search-row">
+        <input id="cmpInput" class="ss-input" placeholder="Search milk, sneakers, t-shirt, jeans, lipstick, earrings, earbuds…" />
+        <button class="btn btn-primary" id="cmpBtn" onclick="runCompare()">Compare</button>
+      </div>
+      <div class="chip-row" id="cmpChips"></div>
+      <div id="cmpSizeNote"></div>
+      <div id="cmpResults" class="results-grid"></div>
+    </section>
+
+    <!-- 2. IMAGE / SOCIAL SEARCH -->
+    <section class="ss-panel" id="panel-image" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Find it from a photo</h2>
+        <p>Saw something on Instagram or Facebook? Upload a photo or screenshot, or paste the post link. We'll find matching products.</p>
+      </div>
+      <div class="img-grid">
+        <label class="drop-zone" id="dropZone" for="imgFile">
+          <input type="file" id="imgFile" accept="image/*" hidden />
+          <div id="dropInner"><div class="dz-icon">🖼️</div><b>Drop an image or tap to upload</b><span>Screenshots from Instagram / Facebook work too</span></div>
+        </label>
+        <div class="social-box">
+          <h3>Paste a post link</h3>
+          <div class="social-btns">
+            <span class="social-pill ig">📸 Instagram</span><span class="social-pill fb">👍 Facebook</span><span class="social-pill pin">📌 Pinterest</span>
+          </div>
+          <input id="socialUrl" class="ss-input" placeholder="https://www.instagram.com/p/…" />
+          <button class="btn btn-secondary" id="socialBtn" onclick="searchSocial()">Find this product</button>
+          <p class="hint">Tip: for best results, crop the screenshot to just the product.</p>
+        </div>
+      </div>
+      <div id="imgAnalysis"></div>
+      <div id="imgNote"></div>
+      <div id="imgResults" class="results-grid"></div>
+    </section>
+
+    <!-- 3. SIZES -->
+    <section class="ss-panel" id="panel-sizes" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Size profiles</h2>
+        <p>Everyone's different. Person A might be UK 8 / M, Person B UK 9 / L. Save a profile for each person. Shoes and clothes then only show items <b>in stock in that size</b>, so "cheapest" really means cheapest you can buy.</p>
+      </div>
+      <div id="profileList" class="profile-list"></div>
+      <button class="btn btn-primary" id="newProfileBtn" onclick="openSizeQuiz()">➕ Take the size quiz</button>
+    </section>
+
+    <!-- 4. FAMILY LIST -->
+    <section class="ss-panel" id="panel-family" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Family & flatmate list</h2>
+        <p>Everyone adds to one list. CompareKart assigns each item to whoever has the best <b>card offer</b>, <b>membership pass</b> or is closest to a <b>free-delivery threshold</b>.</p>
+      </div>
+      <div class="fam-grid">
+        <div class="card fam-card">
+          <h3>👥 Members</h3>
+          <div id="memberList"></div>
+          <details class="add-member">
+            <summary>➕ Add member</summary>
+            <input id="memName" class="ss-input" placeholder="Name (e.g. Riya)" />
+            <p class="mini-label">Cards</p><div class="chip-row" id="memCards"></div>
+            <p class="mini-label">Memberships</p><div class="chip-row" id="memPasses"></div>
+            <button class="btn btn-secondary" id="addMemberBtn" onclick="addMember()">Add</button>
+          </details>
+        </div>
+        <div class="card fam-card">
+          <h3>🧾 Shared list</h3>
+          <div class="search-row">
+            <input id="famItem" class="ss-input" placeholder="Add item (milk, eggs, bread…)" />
+            <select id="famBy" class="ss-input" style="max-width:140px" aria-label="Added by"></select>
+            <button class="btn btn-primary" id="famAddBtn" onclick="addFamItem()">Add</button>
+          </div>
+          <ul id="famItems" class="fam-items"></ul>
+          <div class="fam-actions">
+            <button class="btn btn-primary" id="assignBtn" onclick="autoAssign()">⚡ Auto-assign</button>
+            <button class="btn btn-secondary" id="shareListBtn" onclick="shareFamily()">🔗 Share list</button>
+          </div>
+        </div>
+      </div>
+      <div id="assignResult"></div>
+    </section>
+
+    <!-- 5. PRICE ADVISOR -->
+    <section class="ss-panel" id="panel-advisor" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Buy now or wait?</h2>
+        <p>We check 12 months of price history against past sale cycles (Big Billion Days, Great Indian Festival, End of Reason Sale and more). That tells you if today's price is genuinely good, or if a big sale is days away.</p>
+      </div>
+      <div class="search-row">
+        <select id="advItem" class="ss-input" aria-label="Product"></select>
+        <button class="btn btn-primary" id="advBtn" onclick="runAdvisor()">Check price</button>
+      </div>
+      <div id="advResult"></div>
+      <h3 class="sub-h">📅 Upcoming sales</h3>
+      <div id="saleCalendar" class="sale-cal"></div>
+    </section>
+
+    <!-- 6. VOICE -->
+    <section class="ss-panel" id="panel-voice" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Voice-to-Cart</h2>
+        <p>Hold the mic and ramble, e.g. <i>"I need ingredients for butter chicken, two cold coffees and a Type-C cable under ₹300."</i> We'll split it into items, compare and preload the cheapest carts.</p>
+      </div>
+      <div class="voice-wrap">
+        <button class="mic-btn" id="micBtn" aria-label="Hold to talk">🎙️</button>
+        <p class="mic-label" id="micLabel">Hold to talk</p>
+        <textarea id="voiceText" class="ss-input" rows="3" placeholder="Your words appear here. You can also type or edit."></textarea>
+        <div class="fam-actions">
+          <button class="btn btn-primary" id="voiceGoBtn" onclick="runVoiceCart()">🛒 Build my carts</button>
+          <button class="btn btn-secondary" id="voiceSampleBtn" onclick="voiceSample()">Try an example</button>
+        </div>
+        <p class="hint" id="voiceSupport"></p>
+      </div>
+      <div id="voiceResult"></div>
+    </section>
+
+    <!-- 7. WRAPPED -->
+    <section class="ss-panel" id="panel-wrapped" role="tabpanel" hidden>
+      <div class="panel-head">
+        <h2>Savings Wrapped</h2>
+        <p>Your shopping year (or month) as story cards. Post them straight to your Instagram or WhatsApp story.</p>
+      </div>
+      <div class="chip-row">
+        <button class="chip active" data-period="year" id="wrapYear" onclick="setWrapPeriod('year')">🗓️ 2026 Wrapped</button>
+        <button class="chip" data-period="month" id="wrapMonth" onclick="setWrapPeriod('month')">📆 This month</button>
+      </div>
+      <div class="wrapped-stage">
+        <div class="story" id="story">
+          <div class="story-bars" id="storyBars"></div>
+          <div class="story-card" id="storyCard"></div>
+          <button class="story-nav prev" id="storyPrev" aria-label="Previous card" onclick="storyStep(-1)"></button>
+          <button class="story-nav next" id="storyNext" aria-label="Next card" onclick="storyStep(1)"></button>
+        </div>
+        <div class="share-col">
+          <h3>Post to your story</h3>
+          <button class="share-btn ig" id="shareIg" onclick="shareStory('instagram')">📸 Instagram Story</button>
+          <button class="share-btn wa" id="shareWa" onclick="shareStory('whatsapp')">💬 WhatsApp Status</button>
+          <button class="share-btn fb" id="shareFb" onclick="shareStory('facebook')">👍 Facebook Story</button>
+          <button class="share-btn dl" id="shareDl" onclick="shareStory('download')">⬇️ Save image</button>
+          <p class="hint" id="shareHint">On phones this opens your share sheet with the card attached. Pick Instagram, then "Story".</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- SIZE QUIZ MODAL -->
+<div class="modal-bg" id="sizeModal" hidden>
+  <div class="modal">
+    <button class="modal-x" id="sizeModalClose" onclick="closeSizeQuiz()" aria-label="Close">✕</button>
+    <div class="quiz-steps" id="quizDots"></div>
+    <div id="quizBody"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon" style="width:28px;height:28px;font-size:12px;border-radius:8px;background:linear-gradient(135deg,#00ff66,#00f0ff)">✦</div>
+      <span class="nav-logo-text" style="font-size:1.1rem;background:linear-gradient(135deg,#00ff66,#00f0ff);-webkit-background-clip:text;background-clip:text;">CompareKart</span>
+    </a>
+    <span class="footer-copy">© 2026 CompareKart Technologies Pvt. Ltd.</span>
+    <div class="footer-links"><a href="index.html">Home</a><a href="smart-shop.html">Smart Shop</a><a href="faq-quiz.html">FAQ, Quiz & Packages</a><a href="contact.html">Contact</a><a href="waitlist.html">Waitlist</a></div>
+  </div>
+</footer>
+
+<button id="darkModeBtn" onclick="toggleDarkMode()" title="Toggle Dark Mode">🌙</button>
+<div class="toast" id="toast"></div>
+
+<script src="catalog.js"></script>
+<script src="smart-shop.js"></script>
+</body>
+</html>
