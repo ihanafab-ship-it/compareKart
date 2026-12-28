@@ -455,7 +455,7 @@
       <div class="hero-search-container" style="margin-left:0;max-width:100%;width:100%;">
         <div class="hero-search-bar">
           <span style="font-size:1.2rem;margin-left:0.8rem;">🔍</span>
-          <input type="text" id="quickSearchInput" class="hero-search-input" placeholder="Search any product (e.g. Eggs, Jeans, Sneakers, Milk, Shampoo)..." />
+          <input type="text" id="quickSearchInput" class="hero-search-input" placeholder="Search any product, or several: milk, bread, laptop..." />
           <button class="btn btn-primary" onclick="triggerQuickSearch()" style="padding: 0.6rem 1.5rem;font-size:0.9rem;border-radius:100px;">Compare</button>
         </div>
 
@@ -586,7 +586,7 @@
         <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:0.75rem;">Type an item or select a preset bundle to get started:</p>
         
         <div style="display:flex;gap:8px;">
-          <input type="text" id="itemInput" class="form-control" placeholder="Add (e.g. Milk, Jeans, Shampoo)..." onkeypress="handleItemKeyPress(event)" />
+          <input type="text" id="itemInput" class="form-control" placeholder="Add anything: milk, laptop, yoga mat..." onkeypress="handleItemKeyPress(event)" />
           <button class="btn btn-primary" onclick="addItemFromInput()" style="padding:0.75rem 1.25rem;border-radius:var(--radius-md);background:var(--green)">Add</button>
         </div>
 
@@ -951,6 +951,7 @@
   .counter-animate { transition: all 0.5s ease; }
 </style>
 
+<script src="products.js"></script>
 <script>
   // === Catalog Database for Items ===
   const catalog = {
@@ -1011,59 +1012,21 @@
   let shoppingCart = [];
   let currentOptTab = 'instant'; // 'instant', 'standard', or 'split'
 
-  // === Get or Create Item Dynamically (supports any input product!) ===
-  function getOrCreateCatalogItem(query) {
-    const normalized = query.trim().toLowerCase();
-    if (catalog[normalized]) {
-      return catalog[normalized];
-    }
-    
-    // Fuzzy search in existing catalog first
-    const fuzzyKey = Object.keys(catalog).find(k => k.includes(normalized) || normalized.includes(k));
-    if (fuzzyKey) {
-      return catalog[fuzzyKey];
-    }
+  const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Small product photo; the emoji shows until the photo loads (or if there is none)
+  const thumb = (key, cls = '') => `<span class="ck-thumb ${cls}" data-ck-photo="${escHtml(key)}" aria-hidden="true">${CK.describe(key).emoji}</span>`;
 
-    // Determine category based on common general merchandise keywords
-    const generalKeywords = [
-      'jeans', 'shirt', 'tshirt', 't-shirt', 'shoe', 'sneaker', 'boot', 'sandal', 'socks',
-      'watch', 'smartwatch', 'headphone', 'earphone', 'laptop', 'phone', 'mobile', 'charger',
-      'keyboard', 'mouse', 'bottle', 'backpack', 'bag', 'jacket', 'pant', 'hoodie', 'perfume',
-      'sunglasses', 'camera', 'speaker', 'clothing', 'apparel', 'electronics'
-    ];
-    const isGeneral = generalKeywords.some(kw => normalized.includes(kw));
-    const cat = isGeneral ? 'general' : 'grocery';
-    
-    // Generate a stable base price using a simple hash of the name
-    let hash = 0;
-    for (let i = 0; i < normalized.length; i++) {
-      hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const basePrice = Math.abs(hash % 900) + 40; // Price between ₹40 and ₹940
-    
-    // Create mock prices for each app (with slight competitive variations)
-    const item = {
-      name: query.charAt(0).toUpperCase() + query.slice(1),
-      cat: cat
-    };
-    
-    if (cat === 'grocery') {
-      // Grocery compares across all 6 services
-      item.Blinkit = Math.round(basePrice * 1.04);
-      item.Zepto = Math.round(basePrice * 0.98);
-      item.Instamart = Math.round(basePrice * 1.02);
-      item.BigBasket = Math.round(basePrice * 0.95);
-      item.Amazon = Math.round(basePrice * 0.97);
-      item.Flipkart = Math.round(basePrice * 1.01);
-    } else {
-      // General merchandise compares Amazon and Flipkart
-      item.Amazon = Math.round(basePrice * 3.5);
-      item.Flipkart = Math.round(basePrice * 3.4);
-    }
-    
-    // Save to catalog
-    catalog[normalized] = item;
-    return item;
+  // === Find an item, or create it — works for ANY product name. Returns its key in `catalog`. ===
+  function resolveItemKey(query) {
+    const text = CK.clean(query) || query.trim().toLowerCase();
+    const joined = text.replace(/\s+/g, '');
+    let key = Object.keys(catalog).find(k => k === text || k === joined)
+      || Object.keys(catalog).find(k => !catalog[k].estimated && CK.means(text, k, catalog[k].name));
+    if (key) return Object.keys(catalog).find(k => catalog[k].name === catalog[key].name); // 'apple' and 'apples' are one item
+
+    const prices = CK.estimate(query);
+    catalog[text] = { name: CK.title(query), cat: prices.Blinkit ? 'grocery' : 'general', estimated: true, ...prices };
+    return text;
   }
 
   // === Single Item Quick Search ===
@@ -1072,8 +1035,18 @@
     const box = document.getElementById('quickSearchResults');
     if (!input) return;
 
-    const item = getOrCreateCatalogItem(input);
-    const matchedKey = input.toLowerCase();
+    // Several products at once ("milk, bread, shampoo") go straight to the full comparison table
+    const names = CK.splitList(input);
+    if (names.length > 1) {
+      addManyToCart(names);
+      box.style.display = 'none';
+      document.getElementById('quickSearchInput').value = '';
+      document.getElementById('optimizer').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    const matchedKey = resolveItemKey(input);
+    const item = catalog[matchedKey];
 
     document.getElementById('searchResultTitle').textContent = item.name;
     
@@ -1083,7 +1056,13 @@
     
     const config = categoryConfig[cat];
     const pricesDiv = document.getElementById('searchResultPrices');
-    pricesDiv.innerHTML = '';
+    pricesDiv.innerHTML = `
+      <div class="search-product">
+        ${thumb(matchedKey, 'lg')}
+        <div><strong>${escHtml(item.name)}</strong>
+          <small>${item.estimated ? 'Estimated sample prices' : 'Sample prices'} · ${config.apps.length} apps compared</small>
+          <a href="smart-shop.html?q=${encodeURIComponent(input)}#compare">See brands &amp; photos →</a></div>
+      </div>`;
 
     let bestApp = '';
     let bestVal = Infinity;
@@ -1103,7 +1082,7 @@
       
       const priceColor = isBest ? 'color:var(--green);font-weight:800;' : 'color:var(--text-primary);font-weight:600;';
       row.innerHTML = `
-        <span class="brand-pill ${config.classes[app]}">${app}</span>
+        <span class="search-app">${thumb(matchedKey)}<span class="brand-pill ${config.classes[app]}">${app}</span></span>
         <span style="${priceColor}">${isBest ? '🏆 ₹' + price : '₹' + price}</span>
       `;
       pricesDiv.appendChild(row);
@@ -1120,7 +1099,9 @@
     };
 
     box.style.display = 'block';
+    CK.fillPhotos(box);
   }
+  document.getElementById('quickSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') triggerQuickSearch(); });
 
   // === Navbar scroll ===
   const navbar = document.getElementById('navbar');
@@ -1232,9 +1213,15 @@
     const name = inputEl.value.trim();
     if (!name) return;
 
-    getOrCreateCatalogItem(name);
-    addItemToCart(name.toLowerCase());
+    addManyToCart(CK.splitList(name));
     inputEl.value = '';
+  }
+
+  function addManyToCart(names) {
+    const keys = names.map(resolveItemKey);
+    if (keys.length === 1) { addItemToCart(keys[0]); return; }
+    shoppingCart = [...new Set([...shoppingCart, ...keys])];
+    updateCartUI();
   }
 
   function addItemToCart(key) {
@@ -1289,13 +1276,15 @@
       const tag = document.createElement('div');
       tag.className = 'item-tag';
       tag.innerHTML = `
-        <span>${item.name}</span>
-        <button onclick="removeItemFromCart('${key}')">×</button>
+        ${thumb(key)}<span>${escHtml(item.name)}</span>
+        <button aria-label="Remove ${escHtml(item.name)}">×</button>
       `;
+      tag.querySelector('button').onclick = () => removeItemFromCart(key);
       listEl.appendChild(tag);
     });
 
     calculateComparison();
+    CK.fillPhotos(listEl);
   }
 
   // === Calculations Logic ===
@@ -1324,6 +1313,11 @@
   }
 
   function calculateComparison() {
+    drawComparison();
+    CK.fillPhotos(document.getElementById('comparisonGrid'));
+  }
+
+  function drawComparison() {
     if (shoppingCart.length === 0) {
       renderEmptyResults();
       return;
@@ -1333,6 +1327,7 @@
     const warning = document.getElementById('optimizerWarning');
     grid.innerHTML = '';
     warning.style.display = 'none';
+    grid.classList.toggle('five-cols', currentOptTab === 'instant'); // name + 4 apps
 
     if (currentOptTab === 'instant') {
       const instantItems = shoppingCart.filter(k => catalog[k].cat === 'grocery');
@@ -1378,7 +1373,7 @@
         const item = catalog[key];
         const row = document.createElement('div');
         row.className = 'item-row';
-        row.innerHTML = `<div>${item.name}</div>`;
+        row.innerHTML = `<div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>`;
         apps.forEach(app => {
           const price = item[app];
           const cheapest = Math.min(...apps.map(a => item[a]));
@@ -1448,7 +1443,7 @@
         const item = catalog[key];
         const row = document.createElement('div');
         row.className = 'item-row';
-        row.innerHTML = `<div>${item.name}</div>`;
+        row.innerHTML = `<div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>`;
         apps.forEach(app => {
           const price = item[app] || item['Amazon'];
           const cheapest = Math.min(...apps.map(a => item[a] || item['Amazon']));
@@ -1531,7 +1526,7 @@
         const row = document.createElement('div');
         row.className = 'item-row';
         row.innerHTML = `
-          <div>${item.name}</div>
+          <div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>
           <div style="text-align:right;"><span class="brand-pill ${categoryConfig[cat].classes[cheapestApp] || 'brand-amazon'}" style="font-size:0.75rem;padding:0.2rem 0.5rem;">${cheapestApp}</span></div>
           <div style="text-align:right;color:var(--green);font-weight:700;">₹${cheapestPrice}</div>
         `;

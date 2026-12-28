@@ -213,3 +213,9 @@ body.dark-mode .toast { background: #f8fafc; color: #0f172a; }
 .p-img img { position: absolute; inset: 0; }
 .p-card .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 
+
+/* Several products compared at once */
+.cmp-group { grid-column: 1 / -1; margin-top: 1rem; }
+.cmp-group h3 { font: 800 1.2rem 'Outfit', sans-serif; color: var(--text-primary); }
+#voiceSupport.mic-warn { color: #b45309; font-weight: 700; }
+#shareHint a { color: #1877f2; font-weight: 700; }

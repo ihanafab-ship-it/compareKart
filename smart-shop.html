@@ -61,10 +61,10 @@
     <section class="ss-panel" id="panel-compare" role="tabpanel">
       <div class="panel-head">
         <h2>Brand-aware comparison</h2>
-        <p>Type something generic like <b>milk</b>, <b>shoes</b>, <b>lipstick</b> or <b>earrings</b>. We show which <b>brand</b> each app actually stocks at your pincode, with photos for style items.</p>
+        <p>Type <b>any product</b>, or several with commas, like <b>milk, shoes, laptop</b>. We show which <b>brand</b> each app actually stocks at your pincode, with photos for style items.</p>
       </div>
       <div class="search-row">
-        <input id="cmpInput" class="ss-input" placeholder="Search milk, sneakers, t-shirt, jeans, lipstick, earrings, earbuds…" />
+        <input id="cmpInput" class="ss-input" placeholder="Any product, or several: milk, sneakers, laptop…" />
         <button class="btn btn-primary" id="cmpBtn" onclick="runCompare()">Compare</button>
       </div>
       <div class="chip-row" id="cmpChips"></div>
@@ -162,17 +162,17 @@
     <section class="ss-panel" id="panel-voice" role="tabpanel" hidden>
       <div class="panel-head">
         <h2>Voice-to-Cart</h2>
-        <p>Hold the mic and ramble, e.g. <i>"I need ingredients for butter chicken, two cold coffees and a Type-C cable under ₹300."</i> We'll split it into items, compare and preload the cheapest carts.</p>
+        <p>Tap the mic and ramble, e.g. <i>"I need ingredients for butter chicken, two cold coffees and a Type-C cable under ₹300."</i> We'll split it into items, compare and preload the cheapest carts. You can also say <i>"remove bread"</i>, <i>"start over"</i> or <i>"my pincode is 110001"</i>.</p>
       </div>
       <div class="voice-wrap">
-        <button class="mic-btn" id="micBtn" aria-label="Hold to talk">🎙️</button>
-        <p class="mic-label" id="micLabel">Hold to talk</p>
+        <button class="mic-btn" id="micBtn" aria-label="Tap to talk" aria-pressed="false">🎙️</button>
+        <p class="mic-label" id="micLabel" aria-live="polite">Tap to talk</p>
         <textarea id="voiceText" class="ss-input" rows="3" placeholder="Your words appear here. You can also type or edit."></textarea>
         <div class="fam-actions">
           <button class="btn btn-primary" id="voiceGoBtn" onclick="runVoiceCart()">🛒 Build my carts</button>
           <button class="btn btn-secondary" id="voiceSampleBtn" onclick="voiceSample()">Try an example</button>
         </div>
-        <p class="hint" id="voiceSupport"></p>
+        <p class="hint" id="voiceSupport" role="status"></p>
       </div>
       <div id="voiceResult"></div>
     </section>
@@ -199,8 +199,9 @@
           <button class="share-btn ig" id="shareIg" onclick="shareStory('instagram')">📸 Instagram Story</button>
           <button class="share-btn wa" id="shareWa" onclick="shareStory('whatsapp')">💬 WhatsApp Status</button>
           <button class="share-btn fb" id="shareFb" onclick="shareStory('facebook')">👍 Facebook Story</button>
+          <button class="share-btn dl" id="shareSheet" onclick="shareStory('sheet')">📤 Share with picture attached</button>
           <button class="share-btn dl" id="shareDl" onclick="shareStory('download')">⬇️ Save image</button>
-          <p class="hint" id="shareHint">On phones this opens your share sheet with the card attached. Pick Instagram, then "Story".</p>
+          <p class="hint" id="shareHint">Each app button saves the picture, then opens the app so you can add it to your story.</p>
         </div>
       </div>
     </section>
@@ -230,6 +231,7 @@
 <button id="darkModeBtn" onclick="toggleDarkMode()" title="Toggle Dark Mode">🌙</button>
 <div class="toast" id="toast"></div>
 
+<script src="products.js"></script>
 <script src="catalog.js"></script>
 <script src="smart-shop.js"></script>
 </body>

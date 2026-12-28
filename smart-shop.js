@@ -11,6 +11,26 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const SITE_URL = 'https://ihanafab-ship-it.github.io/compareKart/';
 const CAT_EMOJI = { grocery: '🛒', fashion: '👟', beauty: '💄', jewelry: '💍', electronics: '🎧' };
 
+/* ---------------- Any product: catalogue match, or an estimated entry ---------------- */
+function ensureCustom(name) {
+  const key = 'x_' + CK.hash(CK.clean(name) || name.toLowerCase()).toString(36);
+  if (!CATALOG[key]) {
+    const d = CK.describe(name), prices = CK.estimate(name), label = CK.title(name);
+    CATALOG[key] = { label, category: d.category, emoji: d.emoji, custom: true, syn: [],
+      offers: Object.entries(prices).map(([app, price]) => ({ app, brand: label, price, zones: APPS[app].quick ? ALL : EVERY })) };
+  }
+  return key;
+}
+function resolveKey(text) {
+  for (const [k, v] of Object.entries(CATALOG)) {
+    if (v.custom) continue;
+    const brands = v.offers.map(o => o.brand).join(' ');
+    if (v.syn.some(s => CK.means(text, s, brands))) return k;
+  }
+  return ensureCustom(text);
+}
+const photoName = item => item.custom ? item.label : item.syn[0];
+
 let toastTimer;
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -109,20 +129,33 @@ function quizBack() { quiz.step = Math.max(0, quiz.step - 1); renderQuiz(); }
 /* ---------------- Rendering offers (shared by Compare + Image tabs) ---------------- */
 const IDS = { cmp: ['cmpSizeNote', 'cmpResults'], img: ['imgNote', 'imgResults'] };
 const ctx = { cmp: null, img: null };
-function rerenderAll() { ['cmp', 'img'].forEach(w => { if (ctx[w]) renderKey(ctx[w], w); }); }
+function rerenderAll() { ['cmp', 'img'].forEach(w => { if (ctx[w]) renderKeys(ctx[w], w); }); }
+function renderKey(key, which) { renderKeys([key], which); }
 
-function renderKey(key, which) {
-  ctx[which] = key;
-  const [noteId, resId] = IDS[which], item = CATALOG[key], l = loc();
-  let note = '';
-  note += l ? `<div class="info-banner" style="margin-top:.6rem">📍 Availability for <b>${esc(store.get('pin', ''))}</b> (${esc(l.city)}). ${l.zone === 'X' ? 'Quick-commerce apps do not deliver here yet.' : ''}</div>`
+/* Shows one product, or many products one below the other */
+function renderKeys(keys, which) {
+  ctx[which] = keys;
+  const [noteId, resId] = IDS[which], l = loc();
+  const pinNote = l ? `<div class="info-banner" style="margin-top:.6rem">📍 Availability for <b>${esc(store.get('pin', ''))}</b> (${esc(l.city)}). ${l.zone === 'X' ? 'Quick-commerce apps do not deliver here yet.' : ''}</div>`
             : `<div class="info-banner warn" style="margin-top:.6rem">📍 Set your pincode above to see what is actually available near you.</div>`;
+  const blocks = keys.map(offerBlock);
+  if (keys.length === 1) {
+    $(noteId).innerHTML = pinNote + blocks[0].note; $(resId).innerHTML = blocks[0].cards;
+  } else {
+    $(noteId).innerHTML = pinNote;
+    $(resId).innerHTML = blocks.map((b, i) => `<div class="cmp-group"><h3>${CATALOG[keys[i]].emoji || CAT_EMOJI[CATALOG[keys[i]].category]} ${esc(CATALOG[keys[i]].label)}</h3>${b.note}</div>${b.cards}`).join('');
+  }
+  CK.fillPhotos($(resId));
+}
+
+function offerBlock(key) {
+  const item = CATALOG[key];
+  let note = item.custom ? `<div class="info-banner">🧮 <b>${esc(item.label)}</b> isn't in our sample catalogue, so these are <b>estimated prices</b> and the photo is only an example.</div>` : '';
   let prof = null, mine = null;
   if (item.sized) {
     prof = activeProfile();
     if (!prof) {
-      $(noteId).innerHTML = note + `<div class="info-banner warn">${item.sized === 'shoe' ? '👟' : '👕'} Before showing <b>${esc(item.label)}</b> we need your size, otherwise the cheapest one might not come in your size. <br><br><button class="btn btn-primary" id="needQuizBtn" onclick="openSizeQuiz()">Take the 30-second size quiz</button></div>`;
-      $(resId).innerHTML = ''; return;
+      return { cards: '', note: note + `<div class="info-banner warn">${item.sized === 'shoe' ? '👟' : '👕'} Before showing <b>${esc(item.label)}</b> we need your size, otherwise the cheapest one might not come in your size. <br><br><button class="btn btn-primary" id="needQuizBtn" onclick="openSizeQuiz()">Take the 30-second size quiz</button></div>` };
     }
     mine = mySize(item, prof);
     const opts = profiles().map(p => `<option value="${p.id}" ${p.id === prof.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
@@ -140,9 +173,7 @@ function renderKey(key, which) {
     note += `<div class="brand-summary">🏷️ <b>Brands differ by app.</b> ${avail.map(r => `<b>${r.o.app}</b> → ${esc(r.o.brand)}`).join(' · ')}.<br>Pick the brand you actually use, not just the lowest price.</div>`;
   }
   if (!ok.length) note += `<div class="info-banner warn">😕 Nothing here is in stock ${item.sized ? 'in your size ' : ''}at your pincode.</div>`;
-  $(noteId).innerHTML = note;
-
-  $(resId).innerHTML = rows.map(r => {
+  const cards = rows.map(r => {
     const o = r.o, a = APPS[o.app], good = r.avail && r.fit, idx = item.offers.indexOf(o);
     let tag = '';
     if (best && r.o === best.o) tag = `<span class="p-tag">✅ Cheapest${item.sized ? ' in your size' : ''}</span>`;
@@ -150,17 +181,20 @@ function renderKey(key, which) {
     else if (!r.fit) tag = `<span class="p-tag warn">Not in ${esc(mine)}</span>`;
     const sizes = item.sized ? `<div class="p-sizes">${o.sizes.map(s => `<span class="${s === mine ? 'mine' : ''}">${esc(s)}</span>`).join('')}</div>` : '';
     return `<article class="p-card ${good ? '' : 'na'} ${best && r.o === best.o ? 'best' : ''}">${tag}
-      <div class="p-img">${CAT_EMOJI[item.category]}<img src="${o.img}" alt="${esc(o.brand)}" loading="lazy" onerror="this.remove()"></div>
+      <div class="p-img" ${o.img ? '' : `data-ck-photo="${esc(photoName(item))}"`}>${item.emoji || CAT_EMOJI[item.category]}${o.img ? `<img src="${o.img}" alt="${esc(o.brand)}" loading="lazy" onerror="photoFailed(this,'${key}')">` : ''}</div>
       <div class="p-body">
         <span class="p-app" style="background:${a.color}">${a.icon} ${o.app}</span>
         <div class="p-brand">${esc(o.brand)}</div>
         <div class="p-meta">${esc(item.label)} · ${a.eta} · delivery ${inr(a.fee)} (free over ${inr(a.freeAbove)})</div>
         ${sizes}
-        <div class="p-price">${inr(o.price)}</div>
+        <div class="p-price">${item.custom ? '~' : ''}${inr(o.price)}</div>
         <button class="btn btn-primary" ${good ? '' : 'disabled'} onclick="addToCart('${key}',${idx})">Add to cart</button>
       </div></article>`;
   }).join('');
+  return { note, cards };
 }
+/* A dead photo link falls back to a general photo of the product */
+function photoFailed(img, key) { const box = img.parentElement; img.remove(); box.dataset.ckPhoto = photoName(CATALOG[key]); CK.fillPhotos(box.parentElement); }
 
 function logOrder(o) { const a = store.get('orders', []); a.push({ ...o, ts: Date.now() }); store.set('orders', a); }
 function addToCart(key, idx) {
@@ -174,15 +208,11 @@ function addToCart(key, idx) {
 /* ---------------- Compare tab ---------------- */
 const SUGGEST = ['milk', 'eggs', 'bread', 'sneakers', 't-shirt', 'jeans', 'lipstick', 'earrings', 'watch', 'earbuds'];
 function runCompare() {
-  const q = $('cmpInput').value.trim();
-  if (!q) { toast('Type something to compare'); return; }
-  const key = findItemKey(q);
-  if (!key) {
-    ctx.cmp = null; $('cmpResults').innerHTML = '';
-    $('cmpSizeNote').innerHTML = `<div class="info-banner warn">No match for “${esc(q)}” in the demo catalogue. Try: ${SUGGEST.join(', ')}.</div>`; return;
-  }
-  renderKey(key, 'cmp');
+  const names = CK.splitList($('cmpInput').value);
+  if (!names.length) { toast('Type something to compare'); return; }
+  renderKeys([...new Set(names.map(resolveKey))], 'cmp');
 }
+function compareAll() { $('cmpInput').value = ''; renderKeys(Object.keys(CATALOG).filter(k => !CATALOG[k].custom), 'cmp'); }
 
 /* ---------------- Image & social search ---------------- */
 const STYLED_KEYS = Object.keys(CATALOG).filter(k => CATALOG[k].styled);
@@ -202,9 +232,10 @@ function finishAnalyze(hint, source) {
   const key = findItemKey(hint), chips = STYLED_KEYS.map(k => `<button class="chip ${k === key ? 'active' : ''}" onclick="pickImgItem('${k}')">${CATALOG[k].label}</button>`).join('');
   $('imgAnalysis').innerHTML = key
     ? `<div class="info-banner" style="margin-top:1rem">✅ From ${esc(source)} this looks like <b>${esc(CATALOG[key].label)}</b>. Not right? Pick another:<div class="chip-row">${chips}</div></div>`
-    : `<div class="info-banner warn" style="margin-top:1rem">🤔 This demo can't read the picture itself. <b>What is it?</b> Tap one and we'll show every matching option with photos and brands.<div class="chip-row">${chips}</div></div>`;
+    : `<div class="info-banner warn" style="margin-top:1rem">🤔 This demo can't read the picture itself. <b>What is it?</b> Tap one, or type any product.<div class="chip-row">${chips}</div><div class="search-row" style="margin-top:.7rem"><input id="imgName" class="ss-input" placeholder="e.g. backpack, sunglasses, lamp" onkeydown="if(event.key==='Enter')nameImgItem()"><button class="btn btn-primary" onclick="nameImgItem()">Find it</button></div></div>`;
   if (key) renderKey(key, 'img'); else { $('imgNote').innerHTML = ''; $('imgResults').innerHTML = ''; ctx.img = null; }
 }
+function nameImgItem() { const n = $('imgName').value.trim(); if (n) renderKey(resolveKey(n), 'img'); else toast('Type what is in the photo'); }
 function pickImgItem(k) {
   renderKey(k, 'img');
   document.querySelectorAll('#imgAnalysis .chip').forEach(c => c.classList.toggle('active', c.textContent === CATALOG[k].label));
@@ -221,7 +252,9 @@ function searchSocial() {
 /* ---------------- Family list ---------------- */
 const AV = ['#00c853', '#7c4dff', '#ff007f', '#ff6200', '#00b0ff', '#c6a700'];
 function members() { return store.get('members', []); }
-function famItems() { return store.get('fam', []); }
+function famItems() {
+  return store.get('fam', []).filter(i => { if (!CATALOG[i.key] && i.name) i.key = ensureCustom(String(i.name)); return CATALOG[i.key]; });
+}
 function seedMembers() {
   if (store.get('seeded', false)) return;
   store.set('members', [
@@ -253,17 +286,16 @@ function addMember() {
 }
 function removeMember(id) { store.set('members', members().filter(m => m.id !== id)); renderFamily(); $('assignResult').innerHTML = ''; }
 function parseQty(t) {
-  const m = t.toLowerCase().match(/(?:^|\s)(\d+|one|two|three|four|five|six)\b/);
+  const m = t.toLowerCase().match(/(?:^|\s)(\d+|one|two|three|four|five|six)\b(?!\s*(?:g|gm|gms|grams?|ml)\b)/);
   if (!m) return 1; const w = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }; return Number(m[1]) || w[m[1]] || 1;
 }
 function addFamItem() {
   const text = $('famItem').value.trim(), by = Number($('famBy').value);
   if (!members().length) { toast('Add a member first'); return; }
   if (!text) { toast('Type an item'); return; }
-  const key = findItemKey(text);
-  if (!key) { toast('Not in the demo catalogue — try milk, eggs, bread, butter, tomato…'); return; }
+  const name = text.replace(/^(\d+|one|two|three|four|five|six)\s*x?\s+(?!(?:g|gm|gms|grams?|ml)\b)/i, ''), key = resolveKey(name);
   if (CATALOG[key].sized) { toast('Shoes & clothes depend on each person\'s size — add them from the Compare tab'); return; }
-  const a = famItems(); a.push({ id: Date.now(), key, by, qty: parseQty(text) }); store.set('fam', a);
+  const a = famItems(); a.push({ id: Date.now(), key, by, qty: parseQty(text), name: CATALOG[key].custom ? CATALOG[key].label : undefined }); store.set('fam', a);
   $('famItem').value = ''; renderFamily();
 }
 function removeFamItem(id) { store.set('fam', famItems().filter(i => i.id !== id)); renderFamily(); }
@@ -377,29 +409,53 @@ function runAdvisor() {
 
 /* ---------------- Voice-to-Cart ---------------- */
 const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12 };
+/* Speech has no commas ("milk bread eggs"), so we put one after every product word we know */
+const KNOWN = [...new Set([...CK.words, ...Object.values(CATALOG).flatMap(c => c.syn)])].sort((a, b) => b.length - a.length);
+const CAP = '(?:under|below|less than|within|up ?to|max(?:imum)?|budget of)\\s*₹?\\s*(\\d+)';
+const KNOWN_RE = new RegExp('(^|[^a-z0-9-])((?:' + KNOWN.map(CK.rxEsc).join('|') + ')(?:s|es)?)(?![a-z0-9-])', 'g');
+const CAP_NEXT = new RegExp('^\\s*' + CAP);
+const WORDNUM = { hundred: 100, thousand: 1000 };
+
 function parseVoice(raw) {
-  let t = ' ' + raw.toLowerCase().replace(/\b(rupees?|rs\.?|inr)\s*/g, '₹').replace(/[!?]/g, ' ').replace(/\.(\s|$)/g, ' ') + ' ';
-  const items = [], missing = [];
+  let t = ' ' + raw.toLowerCase().replace(/(\d),(?=\d{2,3}\b)/g, '$1').replace(/\b(rupees?|rs\.?|inr)\s*/g, '₹').replace(/[!?]/g, ' ').replace(/\.(\s|$)/g, ', ') + ' ';
+  t = t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+|a)\s+(hundred|thousand)\b/g, (_, n, u) => (Number(n) || NUMW[n]) * WORDNUM[u]);
+  // Instructions: "start over" / "clear the list" forgets everything said before it
+  t = ' ' + t.split(/\b(?:start (?:over|again)|clear (?:the |my )?(?:list|cart|everything))\b/).pop();
+  const items = [], missing = [], removed = [];
+  let pin = null;
+  t = t.replace(/\b(?:my )?pin ?code(?: is| to)?\s*((?:\d\s*){6})/, (_, d) => { pin = d.replace(/\s/g, ''); return ' , '; });
   for (const name of Object.keys(RECIPES)) {
     const re = new RegExp('(?:ingredients\\s+)?(?:for\\s+|to make\\s+)?' + name, 'g');
     if (re.test(t)) { RECIPES[name].forEach(k => items.push({ key: k, qty: 1, cap: null, from: name })); t = t.replace(re, ' , '); }
   }
-  const filler = /\b(i|we)\s*(?:need|want|would like|am looking for|also need)\b|\bget me\b|\bgive me\b|\bplease\b|\bsome\b|\bbuy\b|\badd\b|\bto my cart\b|\bcan you\b|\bingredients for\b|\bokay\b|\bso\b/g;
-  t.split(/,|;|\band\b|\bthen\b|\balso\b|\bplus\b/).forEach(seg => {
+  t = t.replace(new RegExp(CAP, 'g'), '$&,');
+  t = t.replace(KNOWN_RE, (m, _pre, _word, at, all) => CAP_NEXT.test(all.slice(at + m.length)) ? m : m + ','); // keeps "cable under 300" together
+  const filler = /\b(?:i|we)\s*(?:need|want|would like|am looking for|also need|have to buy)\b|\b(?:get|give|order|bring|find|show) me\b|\b(?:please|some|buy|add|order|can you|could you|ingredients|okay|ok|so|um+|uh+|hello|hi|hey|thanks|thank you|the|my|also|too|to my (?:cart|list)|to (?:the )?(?:cart|list)|shopping list|compare(?: prices?)?(?: (?:of|for))?)\b/g;
+  const nums = 'one|two|three|four|five|six|seven|eight|nine|ten|a couple of|a|an|\\d+';
+  t.split(/,|;|\n|\band\b|\bthen\b|\balso\b|\bplus\b/).forEach(seg => {
+    const rm = seg.match(/\b(?:remove|delete|cancel|without|don'?t (?:need|want|add|buy))\s+(.+)/);
+    if (rm) { const k = resolveKey(rm[1].replace(/\b(?:the|any|from .*)\b/g, ' ')); removed.push(CATALOG[k].label); for (let i = items.length - 1; i >= 0; i--) if (items[i].key === k) items.splice(i, 1); return; }
     seg = seg.replace(filler, ' ').replace(/\s+/g, ' ').trim();
     if (!seg) return;
     let cap = null;
-    const cm = seg.match(/(?:under|below|less than|within|upto|up to|max(?:imum)?|budget of)\s*₹?\s*(\d+)/);
+    const cm = seg.match(new RegExp(CAP));
     if (cm) { cap = Number(cm[1]); seg = seg.replace(cm[0], ' ').trim(); }
-    let qty = 1;
-    const qm = seg.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten|dozen|a couple of|a|an)\s+/);
-    if (qm) { qty = qm[1] === 'a couple of' ? 2 : (Number(qm[1]) || NUMW[qm[1]] || 1); seg = seg.slice(qm[0].length); }
-    const key = findItemKey(seg);
-    if (key) items.push({ key, qty, cap, from: null }); else if (seg.length > 2) missing.push(seg);
+    let qty = 1, dozen = false;
+    const qm = seg.match(new RegExp('^(?:(' + nums + ')\\s+)?(dozen\\s+)?(?=\\S)'));
+    if (qm && qm[0]) {
+      const weight = /^\d+\s*(?:g|gm|gms|grams?|ml)\b/.test(seg);
+      if (!weight) { qty = qm[1] === 'a couple of' ? 2 : (Number(qm[1]) || NUMW[qm[1]] || 1); dozen = !!qm[2]; seg = seg.slice(qm[0].length); }
+    }
+    seg = CK.clean(seg);
+    if (seg.length < 2) return;
+    if (seg.split(' ').length > 4 && !findItemKey(seg)) { missing.push(seg); return; } // a sentence, not a product
+    const key = resolveKey(seg);
+    if (dozen && key !== 'eggs') qty *= 12; // eggs already come as a pack of 12
+    items.push({ key, qty, cap, from: null });
   });
   const merged = [];
   items.forEach(it => { const m = merged.find(x => x.key === it.key && x.cap === it.cap); if (m) m.qty += it.qty; else merged.push({ ...it }); });
-  return { items: merged, missing };
+  return { items: merged, missing, removed, pin };
 }
 
 function buildCarts(items) {
@@ -446,15 +502,18 @@ let lastCarts = [];
 function runVoiceCart() {
   const text = $('voiceText').value.trim();
   if (!text) { toast('Say or type your list first'); return; }
-  const { items, missing } = parseVoice(text);
+  const { items, missing, removed, pin } = parseVoice(text);
+  if (pin && pin !== store.get('pin', '')) { $('pinInput').value = pin; savePincode(); }
   const { carts, skipped } = buildCarts(items);
   lastCarts = carts;
-  let h = `<div class="parsed">${items.map(i => `<span>${i.qty > 1 ? i.qty + '× ' : ''}${esc(CATALOG[i.key].label)}${i.cap ? ' ≤ ' + inr(i.cap) : ''}</span>`).join('')}${missing.map(m => `<span class="miss" title="Not in the demo catalogue">❓ ${esc(m)}</span>`).join('')}</div>`;
+  let h = `<div class="parsed">${items.map(i => `<span>${i.qty > 1 ? i.qty + '× ' : ''}${esc(CATALOG[i.key].label)}${i.cap ? ' ≤ ' + inr(i.cap) : ''}</span>`).join('')}${missing.map(m => `<span class="miss" title="I could not tell which product this is">❓ ${esc(m)}</span>`).join('')}</div>`;
+  if (removed.length) h += `<div class="info-banner">🗑️ Removed: ${removed.map(esc).join(', ')}</div>`;
+  if (items.some(i => CATALOG[i.key].custom)) h += '<div class="info-banner">🧮 Prices marked ~ are estimates, for products outside our sample catalogue.</div>';
   if (!items.length) h += '<div class="info-banner warn">I couldn\'t find any products. Try: “two cold coffees, bread and eggs”.</div>';
   if (!loc() && items.length) h += '<div class="info-banner warn">📍 Set your pincode above for accurate availability.</div>';
   skipped.forEach(s => { h += `<div class="info-banner warn">⚠️ <b>${esc(CATALOG[s.it.key].label)}</b>: ${esc(s.why)}.</div>`; });
   h += `<div class="cart-options">${carts.map((c, ci) => `<div class="cart-opt ${ci === 0 ? 'win' : ''}"><h4>${c.title} ${ci === 0 ? '<span class="p-tag" style="position:static;margin-left:.4rem">Cheapest</span>' : ''}</h4><p class="hint" style="margin:-.3rem 0 .6rem">${c.note}</p>
-      ${c.sel.map(s => `<div class="cart-line"><span>${s.line.it.qty > 1 ? s.line.it.qty + '× ' : ''}${esc(s.line.item.label)} · ${esc(s.offer.brand)} <small>(${s.offer.app})</small></span><b>${inr(s.offer.price * s.line.it.qty)}</b></div>`).join('')}
+      ${c.sel.map(s => `<div class="cart-line"><span>${s.line.it.qty > 1 ? s.line.it.qty + '× ' : ''}${esc(s.line.item.label)}${s.line.item.custom ? '' : ' · ' + esc(s.offer.brand)} <small>(${s.offer.app})</small></span><b>${s.line.item.custom ? '~' : ''}${inr(s.offer.price * s.line.it.qty)}</b></div>`).join('')}
       <div class="cart-line"><span>Delivery fees</span><b>${c.fees ? inr(c.fees) : 'FREE'}</b></div>
       <div class="cart-total"><span>Total</span><span>${inr(c.total)}</span></div>
       <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.8rem" onclick="preloadCart(${ci})">🛒 Preload this cart</button></div>`).join('')}</div>`;
@@ -472,33 +531,51 @@ function voiceSample() {
   $('voiceText').value = 'I need ingredients for butter chicken, two cold coffees, and a Type-C cable under ₹300';
   runVoiceCart();
 }
+const MIC_ERRORS = {
+  'not-allowed': 'The microphone is blocked. Click the 🔒 or 🎙 icon next to the web address, choose Allow, then tap the mic again.',
+  'service-not-allowed': 'This browser does not allow voice typing here. Please open the page in Chrome or Edge.',
+  'audio-capture': 'No microphone was found. Plug one in or check your sound settings, then tap the mic again.',
+  'network': 'Voice typing needs the internet and a supported browser. Check your connection, or open the page in Chrome or Edge.',
+  'no-speech': "I didn't hear anything. Tap the mic and speak a little louder.",
+};
 function initVoice() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('micBtn');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('micBtn'), help = $('voiceSupport');
+  const say = (msg, warn) => { help.textContent = msg; help.classList.toggle('mic-warn', !!warn); };
   if (!SR) {
-    $('voiceSupport').textContent = 'This browser has no live speech recognition (e.g. Firefox). Tap the box and use your keyboard\'s 🎙 dictation key, or just type, then press “Build my carts”. Everything else works the same.';
+    say('This browser has no live speech recognition (e.g. Firefox). Tap the box and use your keyboard\'s 🎙 dictation key, or just type, then press “Build my carts”.');
     mic.addEventListener('click', () => { $('voiceText').focus(); toast('Live voice isn\'t available here — type or use keyboard dictation'); });
     return;
   }
-  $('voiceSupport').textContent = 'Hold the mic, speak, release. Your browser may ask for microphone permission.';
-  let rec = null, finalText = '';
-  const start = e => {
-    e.preventDefault(); if (rec) return;
+  const READY = 'Tap the mic once, then speak. It stops by itself when you pause, or tap again to finish.';
+  say(READY);
+  let rec = null, quiet = null, heard = false, failed = false;
+  const label = (on, text) => { mic.classList.toggle('on', on); mic.setAttribute('aria-pressed', on); $('micLabel').textContent = text; };
+  const stopAfter = ms => { clearTimeout(quiet); quiet = setTimeout(() => { if (rec) rec.stop(); }, ms); };
+  const start = () => {
+    const before = $('voiceText').value.trim();
+    heard = failed = false;
     rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.continuous = true;
-    finalText = $('voiceText').value.trim(); finalText = finalText ? finalText + ' ' : '';
+    rec.onstart = () => { label(true, 'Listening… speak now'); say(READY); stopAfter(10000); };
     rec.onresult = ev => {
-      let interim = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
-      $('voiceText').value = (finalText + interim).trim();
+      const parts = [];
+      for (const r of ev.results) {
+        const s = r[0].transcript.trim(); if (!s) continue;
+        // Android repeats earlier words in each new result, so replace instead of adding twice
+        if (parts.length && s.toLowerCase().startsWith(parts[parts.length - 1].toLowerCase())) parts[parts.length - 1] = s; else parts.push(s);
+      }
+      heard = parts.length > 0;
+      $('voiceText').value = [before, ...parts].filter(Boolean).join(', ');
+      stopAfter(2500);
     };
-    rec.onerror = ev => toast(ev.error === 'not-allowed' ? 'Microphone is blocked — allow it in the address bar' : 'Voice error: ' + ev.error);
-    rec.onend = () => { mic.classList.remove('on'); $('micLabel').textContent = 'Hold to talk'; const had = rec; rec = null; if (had && $('voiceText').value.trim()) runVoiceCart(); };
-    try { rec.start(); mic.classList.add('on'); $('micLabel').textContent = 'Listening… release to finish'; } catch (err) { rec = null; }
+    rec.onerror = ev => { if (ev.error === 'aborted') return; failed = true; say(MIC_ERRORS[ev.error] || 'Voice error: ' + ev.error, true); };
+    rec.onend = () => {
+      clearTimeout(quiet); rec = null; label(false, 'Tap to talk');
+      if (heard) runVoiceCart(); else if (!failed) say(MIC_ERRORS['no-speech'], true);
+    };
+    label(true, 'Starting… allow the microphone if asked');
+    try { rec.start(); } catch (err) { rec = null; label(false, 'Tap to talk'); say('The microphone could not start. Please try again.', true); }
   };
-  const stop = () => { if (rec) rec.stop(); };
-  mic.addEventListener('pointerdown', start);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => mic.addEventListener(ev, stop));
-  mic.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
-  mic.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+  mic.addEventListener('click', () => { if (rec) rec.stop(); else start(); });
 }
 
 /* ---------------- Savings Wrapped ---------------- */
@@ -572,29 +649,62 @@ function drawCard(c) {
   x.globalAlpha = 0.9; x.font = `800 40px ${F}`; x.fillText('✦ COMPAREKART', W / 2, 1810); x.globalAlpha = 1;
   return cv;
 }
-async function shareStory(kind) {
-  const c = storyCards[storyIdx]; if (!c) return;
-  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
-  const cv = drawCard(c), blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  if (!blob) { toast('Could not create the image on this browser'); return; }
-  const file = new File([blob], 'comparekart-wrapped.png', { type: 'image/png' });
-  const text = `I've saved ${inr(wrappedCards().cards[1] ? parseInt(wrappedCards().cards[1].v.replace(/[^\d]/g, '')) : 0)} with CompareKart 🛒 ${SITE_URL}`;
-  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'comparekart-wrapped.png'; document.body.appendChild(a); a.click(); a.remove(); };
-  if (kind !== 'download' && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'My CompareKart Savings Wrapped', text }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+/* Where each button goes. A website may open these apps, but it is not allowed to put the
+   picture into the story itself, so we save the picture first and the person picks it. */
+const STORY_APPS = {
+  instagram: { name: 'Instagram', ios: 'instagram://story-camera', android: 'intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;', web: 'https://www.instagram.com/',
+    phone: 'In the story camera, open your gallery (bottom left) and pick the CompareKart picture.',
+    desk: 'Instagram only lets you post stories from the phone app. Send the saved picture to your phone, or open this page on your phone.' },
+  whatsapp: { name: 'WhatsApp', ios: 'whatsapp://', android: 'intent://send#Intent;scheme=whatsapp;package=com.whatsapp;', web: 'https://web.whatsapp.com/',
+    phone: 'Go to Updates → My status, then pick the CompareKart picture.', desk: 'Open the Status tab, add a photo and pick the picture from Downloads.' },
+  facebook: { name: 'Facebook', ios: 'fb://', android: 'intent://www.facebook.com/stories/create/#Intent;scheme=https;package=com.facebook.katana;', web: 'https://www.facebook.com/stories/create/',
+    phone: 'Tap Create story, then pick the CompareKart picture.', desk: 'Choose “Create a photo story” and pick the picture from Downloads.' },
+};
+const IS_ANDROID = /android/i.test(navigator.userAgent), IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function storyFile() {
+  // Built in one go (no waiting), because browsers only open apps directly after a tap
+  const bin = atob(drawCard(storyCards[storyIdx]).toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], 'comparekart-wrapped.png', { type: 'image/png' });
+}
+function saveStory(file) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function openStoryApp(app) {
+  if (IS_ANDROID) { location.href = app.android + 'S.browser_fallback_url=' + encodeURIComponent(app.web) + ';end'; return; }
+  if (IS_IOS) {
+    location.href = app.ios;
+    setTimeout(() => { if (!document.hidden) location.href = app.web; }, 2000); // app not installed
+    return;
   }
-  download();
-  if (kind === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-  else if (kind === 'facebook') window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(SITE_URL), '_blank', 'noopener');
-  toast(kind === 'instagram' ? 'Image saved ✔ Open Instagram → + → Story → pick it from your gallery' : kind === 'download' ? 'Image saved ✔' : 'Image saved ✔ Attach it to your story or post');
+  window.open(app.web, '_blank', 'noopener');
+}
+async function shareStory(kind) {
+  if (!storyCards[storyIdx]) return;
+  clearTimeout(storyTimer); // keep this card on screen while sharing
+  const file = storyFile();
+  if (kind === 'sheet') {
+    const saved = wrappedCards().cards[1].v, text = `I've saved ${saved} with CompareKart 🛒 ${SITE_URL}`;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My CompareKart Savings Wrapped', text }); } catch (e) { if (e.name !== 'AbortError') toast('Sharing did not work — try Save image'); }
+    } else { saveStory(file); toast('This browser has no share menu, so the image was saved instead'); }
+    return;
+  }
+  saveStory(file);
+  const app = STORY_APPS[kind];
+  if (!app) { toast('Image saved ✔'); return; }
+  const phone = IS_ANDROID || IS_IOS;
+  $('shareHint').innerHTML = `✅ Picture saved. Opening ${app.name}…<br><b>Next:</b> ${phone ? app.phone : app.desk}<br><a href="${app.web}" target="_blank" rel="noopener">${app.name} didn't open? Tap here</a>`;
+  if (phone) setTimeout(() => openStoryApp(app), 700); else openStoryApp(app); // give phones a moment to save first
 }
 
 /* ---------------- Init ---------------- */
 function init() {
   $('darkModeBtn').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
   TABS.forEach(t => $('tab-' + t).addEventListener('click', () => showTab(t)));
-  $('cmpChips').innerHTML = SUGGEST.map(s => `<button class="chip" onclick="$('cmpInput').value='${s}';runCompare()">${s}</button>`).join('');
+  $('cmpChips').innerHTML = SUGGEST.map(s => `<button class="chip" onclick="$('cmpInput').value='${s}';runCompare()">${s}</button>`).join('') + '<button class="chip" onclick="compareAll()">✨ Show all products</button>';
   $('cmpInput').addEventListener('keydown', e => { if (e.key === 'Enter') runCompare(); });
   $('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') savePincode(); });
   $('imgFile').addEventListener('change', e => handleFile(e.target.files[0]));
@@ -606,5 +716,7 @@ function init() {
   seedMembers(); renderPinStatus(); renderProfiles(); renderFamily(); renderAdvisorStatic(); initVoice();
   const h = location.hash.replace('#', '');
   showTab(h.startsWith('fam=') ? 'family' : h || 'compare');
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { $('cmpInput').value = q; runCompare(); }
 }
 init();
