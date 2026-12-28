@@ -15,19 +15,25 @@ function zoneFor(pin) {
   return { zone: 'X', city: 'your area' }; // outside metros: marketplaces only
 }
 
+/* quick = delivers only in metro zones · fast = arrives the same day */
 const APPS = {
-  Blinkit:   { color: '#F8CB46', icon: '⚡', eta: '10 min', fee: 30, freeAbove: 199, quick: true },
-  Zepto:     { color: '#7B2CBF', icon: '🟣', eta: '10 min', fee: 35, freeAbove: 249, quick: true },
-  Instamart: { color: '#FC8019', icon: '🧡', eta: '15 min', fee: 30, freeAbove: 199, quick: true },
-  BigBasket: { color: '#84C225', icon: '🌿', eta: '2 hrs',  fee: 40, freeAbove: 300, quick: true },
-  Amazon:    { color: '#FF9900', icon: '🟡', eta: '1-2 days', fee: 40, freeAbove: 499, quick: false },
-  Flipkart:  { color: '#2874F0', icon: '🔵', eta: '2-3 days', fee: 40, freeAbove: 499, quick: false },
+  Blinkit:   { color: '#F8CB46', icon: '⚡', eta: '10 min', fee: 30, freeAbove: 199, quick: true, fast: true },
+  Zepto:     { color: '#7B2CBF', icon: '🟣', eta: '10 min', fee: 35, freeAbove: 249, quick: true, fast: true },
+  Instamart: { color: '#FC8019', icon: '🧡', eta: '15 min', fee: 30, freeAbove: 199, quick: true, fast: true },
+  BigBasket: { color: '#84C225', icon: '🌿', eta: '2 hrs',  fee: 40, freeAbove: 300, quick: true, fast: true },
+  'Amazon Now': { color: '#C45500', icon: '🚀', eta: '15 min', fee: 30, freeAbove: 199, quick: true, fast: true },
+  Milkbasket: { color: '#0A7CC4', icon: '🥛', eta: 'by 7 am tomorrow', fee: 10, freeAbove: 149, quick: true, fast: false, zones: ['A', 'C'] },
+  Amazon:    { color: '#FF9900', icon: '🟡', eta: '1-2 days', fee: 40, freeAbove: 499, quick: false, fast: false },
+  Meesho:    { color: '#9F2089', icon: '🛍️', eta: '3-5 days', fee: 0, freeAbove: 0, quick: false, fast: false },
+  Nykaa:     { color: '#E80071', icon: '💄', eta: '2-3 days', fee: 70, freeAbove: 299, quick: false, fast: false },
+  Myntra:    { color: '#F13AB1', icon: '👗', eta: '2-3 days', fee: 49, freeAbove: 799, quick: false, fast: false },
+  Flipkart:  { color: '#2874F0', icon: '🔵', eta: '2-3 days', fee: 40, freeAbove: 499, quick: false, fast: false },
 };
 
 /* Bank cards & memberships used by the Family List auto-assigner */
 const CARD_OFFERS = {
   'HDFC Millennia': { Amazon: 5, Flipkart: 5, Zepto: 5 },
-  'SBI Cashback':   { Blinkit: 5, Zepto: 5, Instamart: 5, BigBasket: 5, Amazon: 5, Flipkart: 5 },
+  'SBI Cashback':   { Blinkit: 5, Zepto: 5, Instamart: 5, BigBasket: 5, Amazon: 5, Flipkart: 5, 'Amazon Now': 5, Milkbasket: 5, Meesho: 5, Nykaa: 5, Myntra: 5 },
   'Axis Flipkart':  { Flipkart: 7.5, Instamart: 4 },
   'ICICI Amazon Pay': { Amazon: 5 },
   'Swiggy HDFC':    { Instamart: 10 },
@@ -68,12 +74,12 @@ const CATALOG = {
   ]},
   butter: { label: 'Butter (100 g)', category: 'grocery', syn: ['butter', 'makhan'], offers: [
     { app: 'Blinkit', brand: 'Amul', price: 58, zones: ALL, img: U('photo-1589985270826-4b7bb135bc9d') },
-    { app: 'Zepto', brand: 'Britannia', price: 55, zones: ALL, img: U('photo-1589985270826-4b7bb135bc9d') },
+    { app: 'Zepto', brand: 'Mother Dairy', price: 57, zones: ALL, img: U('photo-1589985270826-4b7bb135bc9d') },
     { app: 'Instamart', brand: 'Amul', price: 57, zones: ALL, img: U('photo-1589985270826-4b7bb135bc9d') },
   ]},
   cream: { label: 'Fresh cream (200 ml)', category: 'grocery', syn: ['cream', 'malai'], offers: [
     { app: 'Blinkit', brand: 'Amul', price: 68, zones: ALL, img: U('photo-1563636619-e9143da7973b') },
-    { app: 'Zepto', brand: 'Mother Dairy', price: 65, zones: ALL, img: U('photo-1563636619-e9143da7973b') },
+    { app: 'Zepto', brand: 'Milky Mist', price: 65, zones: ALL, img: U('photo-1563636619-e9143da7973b') },
   ]},
   tomato: { label: 'Tomatoes (500 g)', category: 'grocery', syn: ['tomato', 'tomatoes', 'tamatar'], offers: [
     { app: 'Blinkit', brand: 'Fresh', price: 24, zones: ALL, img: U('photo-1546094096-0df4bcaaa337') },
@@ -134,15 +140,15 @@ const CATALOG = {
     { app: 'Flipkart', brand: 'HRX puffer', price: 1699, zones: EVERY, sizes: ['S', 'M'], img: U('photo-1544022613-e87ca75a784a') },
   ]},
   lipstick: { label: 'Lipstick', category: 'beauty', styled: true, syn: ['lipstick', 'lip colour', 'lip color'], offers: [
-    { app: 'Blinkit', brand: 'Maybelline SuperStay (Ruby)', price: 649, zones: ALL, img: U('photo-1586495777744-4413f21062fa') },
-    { app: 'Zepto', brand: 'Lakmé 9to5 (Nude)', price: 499, zones: ALL, img: U('photo-1631214540553-ff044a3ff1ea') },
-    { app: 'Amazon', brand: 'MAC Matte (Chili)', price: 1950, zones: EVERY, img: U('photo-1599733589046-10c0057387a6') },
+    { app: 'Blinkit', brand: 'Maybelline SuperStay Matte Ink', price: 649, zones: ALL, img: U('photo-1586495777744-4413f21062fa') },
+    { app: 'Zepto', brand: 'Lakmé 9to5 (Scarlet Surge)', price: 499, zones: ALL, img: U('photo-1631214540553-ff044a3ff1ea') },
+    { app: 'Amazon', brand: 'MAC Retro Matte (Ruby Woo)', price: 1950, zones: EVERY, img: U('photo-1599733589046-10c0057387a6') },
     { app: 'Flipkart', brand: 'Sugar Smudge Me Not', price: 599, zones: EVERY, img: U('photo-1625093742435-6fa192b6fb10') },
   ]},
   foundation: { label: 'Foundation', category: 'beauty', styled: true, syn: ['foundation', 'makeup', 'make up'], offers: [
-    { app: 'Amazon', brand: 'Maybelline Fit Me 128', price: 499, zones: EVERY, img: U('photo-1512496015851-a90fb38ba796') },
-    { app: 'Blinkit', brand: "L'Oréal Infallible", price: 999, zones: ALL, img: U('photo-1631730486572-226d1f595f2f') },
-    { app: 'Zepto', brand: 'Swiss Beauty HD', price: 299, zones: ALL, img: U('photo-1596462502278-27bfdc403348') },
+    { app: 'Amazon', brand: 'Maybelline Fit Me Matte', price: 499, zones: EVERY, img: U('photo-1512496015851-a90fb38ba796') },
+    { app: 'Blinkit', brand: 'Revlon ColorStay', price: 999, zones: ALL, img: U('photo-1631730486572-226d1f595f2f') },
+    { app: 'Zepto', brand: 'Maybelline Fit Me Luminous', price: 549, zones: ALL, img: U('photo-1596462502278-27bfdc403348') },
   ]},
   earrings: { label: 'Earrings', category: 'jewelry', styled: true, syn: ['earrings', 'earring', 'jewelry', 'jewellery', 'jhumka'], offers: [
     { app: 'Amazon', brand: 'Giva silver studs', price: 1499, zones: EVERY, img: U('photo-1535632066927-ab7c9ab60908') },

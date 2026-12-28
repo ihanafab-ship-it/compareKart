@@ -427,7 +427,7 @@
         Stop Overpaying.<br/><span class="highlight">Compare & Auto-Order.</span>
       </h1>
       <p class="hero-subtitle" style="margin: 0 0 1.5rem 0;">
-        Upload your list and check live prices across Blinkit, Zepto, Swiggy Instamart, BigBasket, Amazon, and Flipkart. Find the best split deal and checkout in one click.
+        Upload your list and check live prices across Amazon, Flipkart, Blinkit, Instamart, Amazon Now, Milkbasket, Meesho, Nykaa, Myntra, Zepto and BigBasket. Find the best split deal and checkout in one click.
       </p>
     </div>
 
@@ -470,7 +470,7 @@
           </div>
           <div style="padding:0.75rem 1rem;background:var(--bg-secondary);border-top:1.5px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);" id="searchResultSavings">Savings: --</span>
-            <button class="btn btn-secondary" id="addToCartBtn" style="padding:0.35rem 0.85rem;font-size:0.8rem;border-radius:100px;">➕ Add to Checklist</button>
+            <a class="btn btn-secondary" id="seeAllLink" href="smart-shop.html" style="padding:0.35rem 0.85rem;font-size:0.8rem;border-radius:100px;">Open in Smart Shop →</a>
           </div>
         </div>
       </div>
@@ -492,7 +492,7 @@
         </div>
         <div style="font-size:0.85rem;color:var(--text-secondary);display:flex;align-items:center;gap:12px;line-height:1.4;">
           <span class="icon-compare" style="background:rgba(0,240,255,0.1); color:var(--cyan); border-radius:10px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; box-shadow:0 2px 8px rgba(0,240,255,0.15); transition:all 0.2s ease;">⏱️</span>
-          <span><strong>Live Compare</strong>: Compare 6+ apps in &lt;60s.</span>
+          <span><strong>Live Compare</strong>: Compare 11 sites in &lt;60s.</span>
         </div>
         <div style="font-size:0.85rem;color:var(--text-secondary);display:flex;align-items:center;gap:12px;line-height:1.4;">
           <span class="icon-sizing" style="background:rgba(191,85,236,0.1); color:var(--purple); border-radius:10px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; box-shadow:0 2px 8px rgba(191,85,236,0.15); transition:all 0.2s ease;">📦</span>
@@ -516,7 +516,7 @@
 
   <div class="hero-stats">
     <div class="hero-stat"><div class="stat-number" style="background:var(--gradient-cool);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">18%</div><div class="stat-label">Average Savings</div></div>
-    <div class="hero-stat"><div class="stat-number" style="background:var(--gradient-fun);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">6 Apps</div><div class="stat-label">Compared Live</div></div>
+    <div class="hero-stat"><div class="stat-number" style="background:var(--gradient-fun);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">11 Sites</div><div class="stat-label">Compared Live</div></div>
     <div class="hero-stat"><div class="stat-number" style="background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">1-Click</div><div class="stat-label">Auto-Checkout</div></div>
     <div class="hero-stat"><div class="stat-number" style="background:var(--gradient-sunset);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">₹0</div><div class="stat-label">Free Comparison</div></div>
   </div>
@@ -532,6 +532,11 @@
     <span class="logo-pill" style="border-color:rgba(132,194,37,0.3);color:#84C225;">🌿 BigBasket</span>
     <span class="logo-pill" style="border-color:rgba(255,153,0,0.3);color:#FF9900;">🟡 Amazon</span>
     <span class="logo-pill" style="border-color:rgba(40,116,240,0.3);color:#2874F0;">🔵 Flipkart</span>
+    <span class="logo-pill" style="border-color:rgba(196,85,0,0.3);color:#C45500;">🚀 Amazon Now</span>
+    <span class="logo-pill" style="border-color:rgba(10,124,196,0.3);color:#0A7CC4;">🥛 Milkbasket</span>
+    <span class="logo-pill" style="border-color:rgba(159,32,137,0.3);color:#9F2089;">🛍️ Meesho</span>
+    <span class="logo-pill" style="border-color:rgba(232,0,113,0.3);color:#E80071;">💄 Nykaa</span>
+    <span class="logo-pill" style="border-color:rgba(241,58,177,0.3);color:#F13AB1;">👗 Myntra</span>
   </div>
 </div>
 
@@ -615,15 +620,14 @@
       <!-- Right side: Comparison breakdown -->
       <div class="card optimizer-results" style="padding:1.5rem 2rem;">
         <div class="opt-tab-bar">
-          <button class="opt-tab active" id="tabInstant" onclick="switchOptTab('instant')">Instant Delivery (10m)</button>
-          <button class="opt-tab" id="tabStandard" onclick="switchOptTab('standard')">Standard Delivery (1-Day)</button>
+          <button class="opt-tab active" id="tabInstant" onclick="switchOptTab('instant')">Quick Delivery (today)</button>
+          <button class="opt-tab" id="tabStandard" onclick="switchOptTab('standard')">Can Wait (1-3 days)</button>
           <button class="opt-tab" id="tabSplit" onclick="switchOptTab('split')">Split-Basket Saver 🏆</button>
         </div>
 
         <!-- Warning block for general items in instant tab -->
         <div id="optimizerWarning" style="display:none;background:rgba(249,115,22,0.06);border:1.5px dashed rgba(249,115,22,0.3);padding:0.75rem 1rem;border-radius:var(--radius-md);font-size:0.82rem;color:var(--orange);font-weight:600;">
-          ⚠ Apparel & General merchandise items are excluded from Instant (10m) delivery comparison.
-        </div>
+            </div>
 
         <!-- Breakdown table -->
         <div style="overflow-x:auto;">
@@ -880,6 +884,7 @@
     </div>
 
     <span class="footer-copy">© 2026 CompareKart Technologies Pvt. Ltd. All rights reserved. Made with ❤️ in Gurugram, India.</span>
+    <span class="footer-copy">Pack photos: Open Food Facts &amp; Open Beauty Facts (CC BY-SA 3.0). Other photos: Wikimedia Commons &amp; Unsplash.</span>
   </div>
 </footer>
 
@@ -951,11 +956,18 @@
   .counter-animate { transition: all 0.5s ease; }
 </style>
 
+<script src="product-types.js"></script>
 <script src="products.js"></script>
+<script src="photos.js"></script>
+<script src="catalog.js"></script>
+<script src="options.js"></script>
+<script src="cart.js"></script>
+<script src="exact-config.js"></script>
+<script src="exact-search.js"></script>
 <script>
   // === Catalog Database for Items ===
   const catalog = {
-    // Grocery Essentials (supported by all 6 apps)
+    // Grocery Essentials (sold by the quick apps and marketplaces)
     'apples': { name: 'Fresh Apples (1kg)', cat: 'grocery', Blinkit: 160, Zepto: 140, Instamart: 180, BigBasket: 155, Amazon: 165, Flipkart: 150 },
     'apple': { name: 'Fresh Apples (1kg)', cat: 'grocery', Blinkit: 160, Zepto: 140, Instamart: 180, BigBasket: 155, Amazon: 165, Flipkart: 150 },
     'milk': { name: 'Amul Taaza Milk (1L)', cat: 'grocery', Blinkit: 56, Zepto: 56, Instamart: 56, BigBasket: 54, Amazon: 56, Flipkart: 55 },
@@ -972,7 +984,7 @@
     'facewash': { name: 'Cetaphil Skin Cleanser', cat: 'grocery', Blinkit: 390, Zepto: 380, Instamart: 395, BigBasket: 375, Amazon: 360, Flipkart: 370 },
     'sunscreen': { name: 'Neutrogena Sunscreen SPF50', cat: 'grocery', Blinkit: 540, Zepto: 520, Instamart: 550, BigBasket: 510, Amazon: 490, Flipkart: 500 },
 
-    // General Apparel & Electronics (supported only by Amazon and Flipkart)
+    // General Apparel & Electronics (prices for the other sites are filled in below)
     'jeans': { name: 'Levi\'s Men\'s Jeans', cat: 'general', Amazon: 1999, Flipkart: 2099 },
     't-shirt': { name: 'Adidas Classic T-Shirt', cat: 'general', Amazon: 950, Flipkart: 920 },
     'tshirt': { name: 'Adidas Classic T-Shirt', cat: 'general', Amazon: 950, Flipkart: 920 },
@@ -984,29 +996,16 @@
     'waterbottle': { name: 'Milton Thermosteel Bottle', cat: 'general', Amazon: 350, Flipkart: 320 }
   };
 
-  // Category Configuration
-  const categoryConfig = {
-    grocery: {
-      apps: ['Blinkit', 'Zepto', 'Instamart', 'BigBasket', 'Amazon', 'Flipkart'],
-      classes: { Blinkit: 'brand-blinkit', Zepto: 'brand-zepto', Instamart: 'brand-instamart', BigBasket: 'brand-bigbasket', Amazon: 'brand-amazon', Flipkart: 'brand-flipkart' },
-      fees: {
-        Blinkit: { delivery: 29, handling: 4, surge: 10, tax: 0.05 },
-        Zepto: { delivery: 19, handling: 3, surge: 0, tax: 0.05 },
-        Instamart: { delivery: 35, handling: 4, surge: 5, tax: 0.05 },
-        BigBasket: { delivery: 30, handling: 0, surge: 0, tax: 0.05 },
-        Amazon: { delivery: 40, handling: 0, surge: 0, tax: 0.05 },
-        Flipkart: { delivery: 40, handling: 0, surge: 0, tax: 0.05 }
-      }
-    },
-    general: {
-      apps: ['Amazon', 'Flipkart'],
-      classes: { Amazon: 'brand-amazon', Flipkart: 'brand-flipkart' },
-      fees: {
-        Amazon: { delivery: 40, handling: 0, surge: 0, tax: 0.18 },
-        Flipkart: { delivery: 40, handling: 0, surge: 0, tax: 0.18 }
-      }
-    }
-  };
+  // The sites each item is sold on. Prices missing above are filled in close to the item's usual price.
+  const SITE_NAMES = Object.keys(APPS);
+  Object.entries(catalog).forEach(([key, item]) => {
+    const known = SITE_NAMES.filter(a => item[a]).map(a => item[a]), usual = known.reduce((a, b) => a + b, 0) / known.length, d = CK.describe(key);
+    CK.sellers(d.category, usual, d.general, d.word).forEach(a => { if (!item[a]) item[a] = Math.round(usual * ((a === 'Meesho' ? 0.88 : 0.95) + CK.hash(a + item.name) % 12 / 100)); });
+  });
+  const sitesFor = item => SITE_NAMES.filter(a => item[a] && siteHere(a));
+  const siteClass = app => 'brand-' + app.toLowerCase().replace(/\s+/g, '');
+  const TAX = { grocery: 0.05, general: 0.18 };
+  const HANDLING = { Blinkit: 4, Zepto: 3, Instamart: 4, 'Amazon Now': 4 };
 
   // State
   let shoppingCart = [];
@@ -1014,10 +1013,15 @@
 
   const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Small product photo; the emoji shows until the photo loads (or if there is none)
-  const thumb = (key, cls = '') => `<span class="ck-thumb ${cls}" data-ck-photo="${escHtml(key)}" aria-hidden="true">${CK.describe(key).emoji}</span>`;
+  const thumb = (key, cls = '') => {
+    const item = catalog[key] || {};
+    const [name, n] = item.photo || [key, 0];
+    return `<span class="ck-thumb ${cls}" ${item.img ? '' : `data-ck-photo="${escHtml(name)}" data-ck-n="${n}"`} aria-hidden="true">${item.emoji || CK.describe(key).emoji}${item.img ? photoImg(item.img, '') : ''}</span>`;
+  };
 
   // === Find an item, or create it — works for ANY product name. Returns its key in `catalog`. ===
   function resolveItemKey(query) {
+    query = CK.fixSpelling(query, Object.values(catalog).filter(i => !i.estimated).map(i => i.name)); // "neclace" → "necklace"
     const text = CK.clean(query) || query.trim().toLowerCase();
     const joined = text.replace(/\s+/g, '');
     let key = Object.keys(catalog).find(k => k === text || k === joined)
@@ -1025,12 +1029,16 @@
     if (key) return Object.keys(catalog).find(k => catalog[k].name === catalog[key].name); // 'apple' and 'apples' are one item
 
     const prices = CK.estimate(query);
-    catalog[text] = { name: CK.title(query), cat: prices.Blinkit ? 'grocery' : 'general', estimated: true, ...prices };
+    catalog[text] = { name: CK.title(query), cat: ['grocery', 'beauty', 'home'].includes(CK.describe(query).category) && !CK.describe(query).general ? 'grocery' : 'general', estimated: true, ...prices };
     return text;
   }
 
-  // === Single Item Quick Search ===
+  // === Quick Search: ask about delivery, then show several options with every site's price ===
+  let quickKey = null;
   function triggerQuickSearch() {
+    if (document.getElementById('quickSearchInput').value.trim()) askSpeed(runQuickSearch);
+  }
+  function runQuickSearch() {
     const input = document.getElementById('quickSearchInput').value.trim();
     const box = document.getElementById('quickSearchResults');
     if (!input) return;
@@ -1039,68 +1047,46 @@
     const names = CK.splitList(input);
     if (names.length > 1) {
       addManyToCart(names);
+      showSpeedTab();
       box.style.display = 'none';
       document.getElementById('quickSearchInput').value = '';
       document.getElementById('optimizer').scrollIntoView({ behavior: 'smooth' });
       return;
     }
-
-    const matchedKey = resolveItemKey(input);
-    const item = catalog[matchedKey];
-
-    document.getElementById('searchResultTitle').textContent = item.name;
-    
-    const cat = item.cat;
-    const catLabel = cat === 'grocery' ? 'Grocery & Essentials' : 'Apparel & General';
-    document.getElementById('searchResultCategory').textContent = catLabel;
-    
-    const config = categoryConfig[cat];
-    const pricesDiv = document.getElementById('searchResultPrices');
-    pricesDiv.innerHTML = `
-      <div class="search-product">
-        ${thumb(matchedKey, 'lg')}
-        <div><strong>${escHtml(item.name)}</strong>
-          <small>${item.estimated ? 'Estimated sample prices' : 'Sample prices'} · ${config.apps.length} apps compared</small>
-          <a href="smart-shop.html?q=${encodeURIComponent(input)}#compare">See brands &amp; photos →</a></div>
-      </div>`;
-
-    let bestApp = '';
-    let bestVal = Infinity;
-    let worstVal = -Infinity;
-
-    config.apps.forEach(app => {
-      const price = item[app] || item['Amazon'] || 0;
-      if (price < bestVal) { bestVal = price; bestApp = app; }
-      if (price > worstVal) { worstVal = price; }
-    });
-
-    config.apps.forEach(app => {
-      const price = item[app] || item['Amazon'] || 0;
-      const isBest = (app === bestApp);
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.92rem;margin-bottom:0.4rem;';
-      
-      const priceColor = isBest ? 'color:var(--green);font-weight:800;' : 'color:var(--text-primary);font-weight:600;';
-      row.innerHTML = `
-        <span class="search-app">${thumb(matchedKey)}<span class="brand-pill ${config.classes[app]}">${app}</span></span>
-        <span style="${priceColor}">${isBest ? '🏆 ₹' + price : '₹' + price}</span>
-      `;
-      pricesDiv.appendChild(row);
-    });
-
-    const savings = worstVal - bestVal;
-    document.getElementById('searchResultSavings').textContent = savings > 0 ? `Savings: Save ₹${savings} on ${bestApp}! 🏆` : 'Prices are equal across apps.';
-    
-    document.getElementById('addToCartBtn').onclick = function() {
-      addItemToCart(matchedKey);
-      document.getElementById('quickSearchInput').value = '';
-      box.style.display = 'none';
-      document.getElementById('optimizer').scrollIntoView({ behavior: 'smooth' });
-    };
-
+    quickKey = resolveKey(input);
+    showQuickResults();
     box.style.display = 'block';
-    CK.fillPhotos(box);
   }
+  function showQuickResults() {
+    const item = CATALOG[quickKey], box = document.getElementById('quickSearchResults');
+    const names = { grocery: 'Grocery', beauty: 'Beauty & Care', home: 'Home', fashion: 'Fashion', jewelry: 'Jewellery', electronics: 'Electronics' };
+    const r = optionCards(quickKey, { cardButton: idx => `<button class="opt-list-btn" onclick="addOptionToList('${quickKey}',${idx})">➕ Add to checklist</button><button class="opt-list-btn buy" onclick="Cart.buyNow('${quickKey}',${idx})">⚡ Order now</button>` });
+    document.getElementById('searchResultTitle').textContent = item.label;
+    document.getElementById('searchResultCategory').textContent = names[item.category] || 'Product';
+    document.getElementById('searchResultPrices').innerHTML = speedBar()
+      + `<div class="opt-scroll">${r.html}</div>`;
+    document.getElementById('searchResultSavings').textContent = r.count ? `${r.count} option${r.count > 1 ? 's' : ''} across ${r.sites} site${r.sites > 1 ? 's' : ''} · sample prices, use Real price ↗ for live ones` : '';
+    document.getElementById('seeAllLink').href = 'smart-shop.html?q=' + encodeURIComponent(item.label) + '#compare';
+    CK.fillPhotos(box);
+    ExactSearch.packs([quickKey], document.getElementById('searchResultPrices'));
+  }
+  // Puts one option, with its price on each site, into the checklist
+  function addOptionToList(key, idx) {
+    const item = CATALOG[key], o = item.offers[idx], id = 'opt ' + o.brand.toLowerCase();
+    catalog[id] = { name: o.brand, estimated: true, img: o.img, photo: o.photo, emoji: item.emoji || CK.describe(item.syn[0] || item.label).emoji,
+      cat: ['grocery', 'beauty', 'home'].includes(item.category) ? 'grocery' : 'general' };
+    item.offers.filter(x => x.brand === o.brand).forEach(x => { catalog[id][x.app] = x.price; });
+    addItemToCart(id);
+    showSpeedTab();
+    document.getElementById('optimizer').scrollIntoView({ behavior: 'smooth' });
+  }
+  // The delivery answer picks the matching comparison tab
+  function showSpeedTab() {
+    const quickHere = shoppingCart.some(k => sitesFor(catalog[k]).some(a => APPS[a].fast));
+    switchOptTab(speedPref() === 'both' ? 'split' : speedPref() === 'quick' && quickHere ? 'instant' : 'standard');
+    if (speedPref() === 'quick' && !quickHere) { const w = document.getElementById('optimizerWarning'); w.textContent = '⚡ Quick delivery is not available at your pincode, so these are the 1-3 day sites.'; w.style.display = 'block'; }
+  }
+  onSpeedChange = () => { if (quickKey) showQuickResults(); if (shoppingCart.length) showSpeedTab(); };
   document.getElementById('quickSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') triggerQuickSearch(); });
 
   // === Navbar scroll ===
@@ -1195,7 +1181,7 @@
         entry.target.dataset.animated = 'true';
         const text = entry.target.textContent;
         if (text.includes('18%')) animateCounter(entry.target, 18, '%');
-        else if (text.includes('6')) animateCounter(entry.target, 6, ' Apps');
+        else if (text.includes('11')) animateCounter(entry.target, 11, ' Sites');
       }
     });
   }, { threshold: 0.5 });
@@ -1257,9 +1243,9 @@
     updateCartUI();
   }
 
+  const emptyMsg = document.getElementById('emptyCartMessage'); // kept, because redrawing the list removes it from the page
   function updateCartUI() {
     const listEl = document.getElementById('itemTagList');
-    const emptyMsg = document.getElementById('emptyCartMessage');
     const countEl = document.getElementById('cartCount');
     
     countEl.textContent = shoppingCart.length;
@@ -1317,253 +1303,70 @@
     CK.fillPhotos(document.getElementById('comparisonGrid'));
   }
 
+  function setSummary(sub, tax, handling, delivery, compareWith) {
+    const total = sub + tax + handling + delivery, saved = Math.round(compareWith - total);
+    const put = (id, v) => { document.getElementById(id).textContent = '₹' + Math.round(v); };
+    put('summarySubtotal', sub); put('summaryTax', tax); put('summaryHandling', handling); put('summaryDelivery', delivery); put('summaryTotal', total);
+    put('summarySavings', Math.max(0, saved));
+    document.getElementById('savingsRow').style.display = saved > 0 ? 'flex' : 'none';
+  }
+  const deliveryFee = (app, sub) => (sub >= APPS[app].freeAbove ? 0 : APPS[app].fee);
+  // The full bill when `keys` are all bought from one site
+  function billFor(app, keys) {
+    const sub = keys.reduce((t, k) => t + catalog[k][app], 0), tax = keys.reduce((t, k) => t + catalog[k][app] * TAX[catalog[k].cat], 0);
+    const handling = HANDLING[app] || 0, delivery = deliveryFee(app, sub);
+    return { app, sub, tax, handling, delivery, total: sub + tax + handling + delivery };
+  }
+  function cheapestSite(key) {
+    const sites = sitesFor(catalog[key]);
+    return sites.length ? sites.reduce((a, b) => (catalog[key][b] < catalog[key][a] ? b : a)) : null;
+  }
+  const nameCell = key => `<div class="item-name">${thumb(key)}<span>${escHtml(catalog[key].name)}</span></div>`;
+
   function drawComparison() {
-    if (shoppingCart.length === 0) {
-      renderEmptyResults();
+    if (shoppingCart.length === 0) { renderEmptyResults(); return; }
+    const grid = document.getElementById('comparisonGrid'), warning = document.getElementById('optimizerWarning');
+    const warn = text => { warning.textContent = '⚠ ' + text; warning.style.display = 'block'; };
+    warning.style.display = 'none';
+    if (currentOptTab === 'split') { drawSplit(grid, warn); return; }
+
+    // One column per site, for the sites that fit the chosen delivery time
+    const quick = currentOptTab === 'instant';
+    const sites = SITE_NAMES.filter(a => APPS[a].fast === quick && siteHere(a) && shoppingCart.some(k => catalog[k][a]));
+    const items = shoppingCart.filter(k => sites.some(a => catalog[k][a]));
+    const left = shoppingCart.filter(k => !items.includes(k)).map(k => catalog[k].name);
+    if (!sites.length) {
+      grid.innerHTML = `<div class="opt-empty">${quick ? 'Quick delivery is not available for this list at your pincode.' : 'Nothing on this list is sold by the 1-3 day sites.'} Try the other tabs.</div>`;
+      setSummary(0, 0, 0, 0, 0);
       return;
     }
+    if (left.length) warn(`Not sold here: ${left.join(', ')}. Try another tab.`);
 
-    const grid = document.getElementById('comparisonGrid');
-    const warning = document.getElementById('optimizerWarning');
-    grid.innerHTML = '';
-    warning.style.display = 'none';
-    grid.classList.toggle('five-cols', currentOptTab === 'instant'); // name + 4 apps
+    // The winner stocks the most items, then has the lowest full bill
+    const bills = sites.map(a => { const keys = items.filter(k => catalog[k][a]); return { ...billFor(a, keys), count: keys.length }; });
+    const most = Math.max(...bills.map(b => b.count)), full = bills.filter(b => b.count === most);
+    const best = full.reduce((a, b) => (b.total < a.total ? b : a)), worst = Math.max(...full.map(b => b.total));
+    if (most < items.length) warn(`No single site has everything. ${best.app} has ${most} of ${items.length} items. The Split-Basket tab covers the whole list.`);
 
-    if (currentOptTab === 'instant') {
-      const instantItems = shoppingCart.filter(k => catalog[k].cat === 'grocery');
-      const excludedItems = shoppingCart.filter(k => catalog[k].cat !== 'grocery');
+    const cell = (text, cls = '') => `<div class="num ${cls}">${text}</div>`;
+    grid.innerHTML = `<div class="site-table" style="--sites:${sites.length}">
+      <div class="item-row header"><div>Item</div>${sites.map(a => cell(a)).join('')}</div>
+      ${items.map(k => { const low = Math.min(...sites.filter(a => catalog[k][a]).map(a => catalog[k][a])); return `<div class="item-row">${nameCell(k)}${sites.map(a => (catalog[k][a] ? cell('₹' + catalog[k][a], catalog[k][a] === low ? 'low' : '') : cell('—', 'none'))).join('')}</div>`; }).join('')}
+      <div class="item-row total-row"><div>Subtotal</div>${bills.map(b => cell(`${b === best ? '🏆 ' : ''}₹${b.sub}${b.count < items.length ? `<small>${b.count} of ${items.length} items</small>` : ''}`, b === best ? 'low' : '')).join('')}</div></div>`;
+    setSummary(best.sub, best.tax, best.handling, best.delivery, worst);
+  }
 
-      if (excludedItems.length > 0) {
-        warning.style.display = 'block';
-      }
-
-      if (instantItems.length === 0) {
-        grid.innerHTML = `
-          <div style="text-align:center;padding:3rem 1rem;color:var(--text-muted);font-style:italic;">
-            No instant-delivery items in your cart. Add groceries to compare.
-          </div>
-        `;
-        return;
-      }
-
-      const apps = ['Blinkit', 'Zepto', 'Instamart', 'BigBasket'];
-      const classes = { Blinkit: 'brand-blinkit', Zepto: 'brand-zepto', Instamart: 'brand-instamart', BigBasket: 'brand-bigbasket' };
-      const config = categoryConfig.grocery;
-
-      const header = document.createElement('div');
-      header.className = 'item-row header';
-      header.innerHTML = `<div>INSTANT APPS</div>`;
-      apps.forEach(app => { header.innerHTML += `<div style="text-align:right;">${app}</div>`; });
-      grid.appendChild(header);
-
-      let bestApp = '';
-      let bestTotal = Infinity;
-      let worstTotal = -Infinity;
-      let appSubtotals = {};
-
-      apps.forEach(app => {
-        let sub = 0;
-        instantItems.forEach(k => { sub += catalog[k][app] || 0; });
-        appSubtotals[app] = sub;
-        if (sub < bestTotal) { bestTotal = sub; bestApp = app; }
-        if (sub > worstTotal) { worstTotal = sub; }
-      });
-
-      instantItems.forEach(key => {
-        const item = catalog[key];
-        const row = document.createElement('div');
-        row.className = 'item-row';
-        row.innerHTML = `<div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>`;
-        apps.forEach(app => {
-          const price = item[app];
-          const cheapest = Math.min(...apps.map(a => item[a]));
-          const isCheap = (price === cheapest);
-          row.innerHTML += `<div style="text-align:right;${isCheap ? 'color:var(--green);font-weight:700;' : 'color:var(--text-secondary);'}">₹${price}</div>`;
-        });
-        grid.appendChild(row);
-      });
-
-      const totalRow = document.createElement('div');
-      totalRow.className = 'item-row';
-      totalRow.style.cssText = 'font-weight:700;border-top:1.5px solid var(--border-color);background:var(--bg-secondary);';
-      totalRow.innerHTML = `<div>Cart Subtotal</div>`;
-      apps.forEach(app => {
-        const sub = appSubtotals[app];
-        const isBest = (app === bestApp);
-        totalRow.innerHTML += `<div style="text-align:right;${isBest ? 'color:var(--green);' : ''}">${isBest ? '🏆 ₹' + sub : '₹' + sub}</div>`;
-      });
-      grid.appendChild(totalRow);
-
-      const fees = config.fees[bestApp];
-      const subtotalVal = bestTotal;
-      const taxVal = subtotalVal * fees.tax;
-      const handlingVal = fees.handling;
-      const deliveryVal = fees.delivery;
-      const totalVal = subtotalVal + taxVal + handlingVal + deliveryVal;
-
-      let worstApp = apps.find(a => appSubtotals[a] === worstTotal) || apps[0];
-      const wFees = config.fees[worstApp];
-      const worstTotalVal = worstTotal + (worstTotal * wFees.tax) + wFees.handling + wFees.delivery;
-      const savingsVal = worstTotalVal - totalVal;
-
-      document.getElementById('summarySubtotal').textContent = '₹' + Math.round(subtotalVal);
-      document.getElementById('summaryTax').textContent = '₹' + Math.round(taxVal);
-      document.getElementById('summaryHandling').textContent = '₹' + Math.round(handlingVal);
-      document.getElementById('summaryDelivery').textContent = '₹' + Math.round(deliveryVal);
-      document.getElementById('summaryTotal').textContent = '₹' + Math.round(totalVal);
-      document.getElementById('summarySavings').textContent = savingsVal > 0 ? '₹' + Math.round(savingsVal) : '₹0';
-      document.getElementById('savingsRow').style.display = savingsVal > 0 ? 'flex' : 'none';
-
-    } else if (currentOptTab === 'standard') {
-      const apps = ['Amazon', 'Flipkart'];
-      const classes = { Amazon: 'brand-amazon', Flipkart: 'brand-flipkart' };
-
-      const header = document.createElement('div');
-      header.className = 'item-row header';
-      header.innerHTML = `<div>STANDARD MARKETPLACE</div>`;
-      apps.forEach(app => { header.innerHTML += `<div style="text-align:right;">${app}</div>`; });
-      grid.appendChild(header);
-
-      let bestApp = '';
-      let bestTotal = Infinity;
-      let worstTotal = -Infinity;
-      let appSubtotals = {};
-
-      apps.forEach(app => {
-        let sub = 0;
-        shoppingCart.forEach(k => {
-          sub += catalog[k][app] || catalog[k]['Amazon'] || 0;
-        });
-        appSubtotals[app] = sub;
-        if (sub < bestTotal) { bestTotal = sub; bestApp = app; }
-        if (sub > worstTotal) { worstTotal = sub; }
-      });
-
-      shoppingCart.forEach(key => {
-        const item = catalog[key];
-        const row = document.createElement('div');
-        row.className = 'item-row';
-        row.innerHTML = `<div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>`;
-        apps.forEach(app => {
-          const price = item[app] || item['Amazon'];
-          const cheapest = Math.min(...apps.map(a => item[a] || item['Amazon']));
-          const isCheap = (price === cheapest);
-          row.innerHTML += `<div style="text-align:right;${isCheap ? 'color:var(--green);font-weight:700;' : 'color:var(--text-secondary);'}">₹${price}</div>`;
-        });
-        grid.appendChild(row);
-      });
-
-      const totalRow = document.createElement('div');
-      totalRow.className = 'item-row';
-      totalRow.style.cssText = 'font-weight:700;border-top:1.5px solid var(--border-color);background:var(--bg-secondary);';
-      totalRow.innerHTML = `<div>Cart Subtotal</div>`;
-      apps.forEach(app => {
-        const sub = appSubtotals[app];
-        const isBest = (app === bestApp);
-        totalRow.innerHTML += `<div style="text-align:right;${isBest ? 'color:var(--green);' : ''}">${isBest ? '🏆 ₹' + sub : '₹' + sub}</div>`;
-      });
-      grid.appendChild(totalRow);
-
-      let overallSubtotal = bestTotal;
-      let overallTax = 0;
-      let overallHandling = 0;
-      let overallDelivery = 40;
-
-      shoppingCart.forEach(k => {
-        const item = catalog[k];
-        const feesConfig = categoryConfig[item.cat].fees[bestApp];
-        overallTax += (item[bestApp] || item['Amazon']) * feesConfig.tax;
-      });
-
-      const totalVal = overallSubtotal + overallTax + overallHandling + overallDelivery;
-      
-      let worstApp = apps.find(a => appSubtotals[a] === worstTotal) || apps[0];
-      let worstTax = 0;
-      shoppingCart.forEach(k => {
-        const item = catalog[k];
-        const feesConfig = categoryConfig[item.cat].fees[worstApp];
-        worstTax += (item[worstApp] || item['Amazon']) * feesConfig.tax;
-      });
-      const worstTotalVal = worstTotal + worstTax + 40;
-      const savingsVal = worstTotalVal - totalVal;
-
-      document.getElementById('summarySubtotal').textContent = '₹' + Math.round(overallSubtotal);
-      document.getElementById('summaryTax').textContent = '₹' + Math.round(overallTax);
-      document.getElementById('summaryHandling').textContent = '₹' + Math.round(overallHandling);
-      document.getElementById('summaryDelivery').textContent = '₹' + Math.round(overallDelivery);
-      document.getElementById('summaryTotal').textContent = '₹' + Math.round(totalVal);
-      document.getElementById('summarySavings').textContent = savingsVal > 0 ? '₹' + Math.round(savingsVal) : '₹0';
-      document.getElementById('savingsRow').style.display = savingsVal > 0 ? 'flex' : 'none';
-
-    } else {
-      const header = document.createElement('div');
-      header.className = 'item-row header';
-      header.innerHTML = `<div>ITEM NAME</div><div style="text-align:right;">CHEAPEST VENDOR</div><div style="text-align:right;">BEST PRICE</div>`;
-      grid.appendChild(header);
-
-      let appSplits = {};
-      let overallSubtotal = 0;
-      let overallTax = 0;
-      let overallHandling = 0;
-      let overallDelivery = 0;
-
-      shoppingCart.forEach(key => {
-        const item = catalog[key];
-        const cat = item.cat;
-        const config = categoryConfig[cat];
-        
-        let cheapestApp = '';
-        let cheapestPrice = Infinity;
-        
-        config.apps.forEach(app => {
-          const price = item[app] || item['Amazon'] || Infinity;
-          if (price < cheapestPrice) { cheapestPrice = price; cheapestApp = app; }
-        });
-
-        if (!appSplits[cheapestApp]) appSplits[cheapestApp] = [];
-        appSplits[cheapestApp].push(key);
-
-        const row = document.createElement('div');
-        row.className = 'item-row';
-        row.innerHTML = `
-          <div class="item-name">${thumb(key)}<span>${escHtml(item.name)}</span></div>
-          <div style="text-align:right;"><span class="brand-pill ${categoryConfig[cat].classes[cheapestApp] || 'brand-amazon'}" style="font-size:0.75rem;padding:0.2rem 0.5rem;">${cheapestApp}</span></div>
-          <div style="text-align:right;color:var(--green);font-weight:700;">₹${cheapestPrice}</div>
-        `;
-        grid.appendChild(row);
-
-        overallSubtotal += cheapestPrice;
-        
-        const appFees = categoryConfig[cat].fees[cheapestApp];
-        overallTax += cheapestPrice * appFees.tax;
-      });
-
-      Object.keys(appSplits).forEach(app => {
-        let cat = 'grocery';
-        if (!categoryConfig.grocery.apps.includes(app)) cat = 'general';
-        const fees = categoryConfig[cat].fees[app];
-        overallHandling += fees.handling;
-        overallDelivery += fees.delivery;
-      });
-
-      let overallWorstTotal = 0;
-      let worstSub = 0;
-      shoppingCart.forEach(k => {
-        worstSub += catalog[k]['Amazon'] || catalog[k]['Blinkit'];
-      });
-      overallWorstTotal = worstSub + (worstSub * 0.12) + 40;
-
-      const totalVal = overallSubtotal + overallTax + overallHandling + overallDelivery;
-      const savingsVal = overallWorstTotal - totalVal;
-
-      document.getElementById('summarySubtotal').textContent = '₹' + Math.round(overallSubtotal);
-      document.getElementById('summaryTax').textContent = '₹' + Math.round(overallTax);
-      document.getElementById('summaryHandling').textContent = '₹' + Math.round(overallHandling);
-      document.getElementById('summaryDelivery').textContent = '₹' + Math.round(overallDelivery);
-      document.getElementById('summaryTotal').textContent = '₹' + Math.round(totalVal);
-      document.getElementById('summarySavings').textContent = savingsVal > 0 ? '₹' + Math.round(savingsVal) : '₹0';
-      document.getElementById('savingsRow').style.display = savingsVal > 0 ? 'flex' : 'none';
-    }
+  function drawSplit(grid, warn) {
+    const items = shoppingCart.filter(cheapestSite), left = shoppingCart.filter(k => !cheapestSite(k));
+    if (left.length) warn(`Not available at your pincode: ${left.map(k => catalog[k].name).join(', ')}.`);
+    const bySite = {};
+    items.forEach(k => { const a = cheapestSite(k); (bySite[a] = bySite[a] || []).push(k); });
+    grid.innerHTML = `<div class="item-row header"><div>Item name</div><div class="num">Cheapest site</div><div class="num">Best price</div></div>`
+      + items.map(k => { const a = cheapestSite(k); return `<div class="item-row">${nameCell(k)}<div class="num"><span class="brand-pill ${siteClass(a)}" style="font-size:0.72rem;padding:0.2rem 0.5rem;">${a}</span><small>${APPS[a].eta}</small></div><div class="num low">₹${catalog[k][a]}</div></div>`; }).join('');
+    const bills = Object.entries(bySite).map(([a, keys]) => billFor(a, keys)), sum = f => bills.reduce((t, b) => t + b[f], 0);
+    // Compared with the dearest single site that has the whole list
+    const whole = SITE_NAMES.filter(a => siteHere(a) && items.length && items.every(k => catalog[k][a])).map(a => billFor(a, items).total);
+    setSummary(sum('sub'), sum('tax'), sum('handling'), sum('delivery'), whole.length ? Math.max(...whole) : 0);
   }
 
   function toggleMonthlyScheduler() {
@@ -1606,19 +1409,7 @@
     } else if (currentOptTab === 'standard') {
       targetText = "Populating items in cheapest standard e-commerce checkouts...";
     } else {
-      let appsUsed = [];
-      shoppingCart.forEach(key => {
-        const item = catalog[key];
-        const config = categoryConfig[item.cat];
-        let cheapestApp = '';
-        let cheapestPrice = Infinity;
-        config.apps.forEach(app => {
-          const price = item[app] || item['Amazon'] || Infinity;
-          if (price < cheapestPrice) { cheapestPrice = price; cheapestApp = app; }
-        });
-        appsUsed.push(cheapestApp);
-      });
-      appsUsed = [...new Set(appsUsed)];
+      const appsUsed = [...new Set(shoppingCart.map(cheapestSite).filter(Boolean))];
       targetText = `Populating carts across splits: ${appsUsed.join(', ')}...`;
     }
     document.getElementById('step2Text').textContent = targetText;
@@ -1792,12 +1583,14 @@
   var P = [['11','Delhi NCR'],['12','Delhi NCR'],['20','Delhi NCR'],['40','Mumbai'],['41','Mumbai'],['56','Bengaluru']];
   var st = document.getElementById('homePinStatus'), inp = document.getElementById('homePin');
   function cityOf(p) { for (var i = 0; i < P.length; i++) if (p.indexOf(P[i][0]) === 0) return P[i][1]; return null; }
-  function show(p) { var c = cityOf(p); st.textContent = c ? '✅ ' + p + ' · ' + c + ' · quick delivery' : '✅ ' + p + ' · Amazon & Flipkart only'; st.style.color = '#059669'; inp.value = p; }
+  function show(p) { var c = cityOf(p); st.textContent = c ? '✅ ' + p + ' · ' + c + ' · quick delivery' : '✅ ' + p + ' · 2-3 day delivery sites only'; st.style.color = '#059669'; inp.value = p; }
   window.saveHomePin = function () {
     var p = inp.value.trim();
     if (!/^\d{6}$/.test(p)) { st.textContent = 'Enter a valid 6-digit pincode'; st.style.color = '#e11d48'; return; }
     try { localStorage.setItem('ck_pin', JSON.stringify(p)); } catch (e) {}
     show(p);
+    calculateComparison();
+    if (quickKey) showQuickResults();
   };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') window.saveHomePin(); });
   try { var s = JSON.parse(localStorage.getItem('ck_pin') || 'null'); if (s) show(s); } catch (e) {}

@@ -61,7 +61,7 @@
     <section class="ss-panel" id="panel-compare" role="tabpanel">
       <div class="panel-head">
         <h2>Brand-aware comparison</h2>
-        <p>Type <b>any product</b>, or several with commas, like <b>milk, shoes, laptop</b>. We show which <b>brand</b> each app actually stocks at your pincode, with photos for style items.</p>
+        <p>Type <b>any product</b>, or several with commas, like <b>milk, shoes, laptop</b>. You'll see several options with photos, and the price of each one on every site that delivers to your pincode.</p>
       </div>
       <div class="search-row">
         <input id="cmpInput" class="ss-input" placeholder="Any product, or several: milk, sneakers, laptop…" />
@@ -76,7 +76,7 @@
     <section class="ss-panel" id="panel-image" role="tabpanel" hidden>
       <div class="panel-head">
         <h2>Find it from a photo</h2>
-        <p>Saw something on Instagram or Facebook? Upload a photo or screenshot, or paste the post link. We'll find matching products.</p>
+        <p>Saw something on Instagram or Facebook? Upload, drop or paste (Ctrl+V) a photo or screenshot of <b>any product</b>. The app looks at the picture and finds it.</p>
       </div>
       <div class="img-grid">
         <label class="drop-zone" id="dropZone" for="imgFile">
@@ -224,6 +224,7 @@
       <span class="nav-logo-text" style="font-size:1.1rem;background:linear-gradient(135deg,#00ff66,#00f0ff);-webkit-background-clip:text;background-clip:text;">CompareKart</span>
     </a>
     <span class="footer-copy">© 2026 CompareKart Technologies Pvt. Ltd.</span>
+    <span class="footer-copy">Pack photos: Open Food Facts &amp; Open Beauty Facts (CC BY-SA 3.0). Other photos: Wikimedia Commons &amp; Unsplash.</span>
     <div class="footer-links"><a href="index.html">Home</a><a href="smart-shop.html">Smart Shop</a><a href="faq-quiz.html">FAQ, Quiz & Packages</a><a href="contact.html">Contact</a><a href="waitlist.html">Waitlist</a></div>
   </div>
 </footer>
@@ -231,8 +232,15 @@
 <button id="darkModeBtn" onclick="toggleDarkMode()" title="Toggle Dark Mode">🌙</button>
 <div class="toast" id="toast"></div>
 
+<script src="product-types.js"></script>
 <script src="products.js"></script>
+<script src="photos.js"></script>
 <script src="catalog.js"></script>
+<script src="options.js"></script>
+<script src="cart.js"></script>
+<script src="image-finder.js"></script>
+<script src="exact-config.js"></script>
+<script src="exact-search.js"></script>
 <script src="smart-shop.js"></script>
 </body>
 </html>

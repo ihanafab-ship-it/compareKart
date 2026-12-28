@@ -2,34 +2,8 @@
    CompareKart — Smart Shop logic (front-end demo, no backend)
    ========================================================== */
 const $ = id => document.getElementById(id);
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('ck_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('ck_' + k, JSON.stringify(v)); } catch (e) {} },
-};
-const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SITE_URL = 'https://ihanafab-ship-it.github.io/compareKart/';
 const CAT_EMOJI = { grocery: '🛒', fashion: '👟', beauty: '💄', jewelry: '💍', electronics: '🎧' };
-
-/* ---------------- Any product: catalogue match, or an estimated entry ---------------- */
-function ensureCustom(name) {
-  const key = 'x_' + CK.hash(CK.clean(name) || name.toLowerCase()).toString(36);
-  if (!CATALOG[key]) {
-    const d = CK.describe(name), prices = CK.estimate(name), label = CK.title(name);
-    CATALOG[key] = { label, category: d.category, emoji: d.emoji, custom: true, syn: [],
-      offers: Object.entries(prices).map(([app, price]) => ({ app, brand: label, price, zones: APPS[app].quick ? ALL : EVERY })) };
-  }
-  return key;
-}
-function resolveKey(text) {
-  for (const [k, v] of Object.entries(CATALOG)) {
-    if (v.custom) continue;
-    const brands = v.offers.map(o => o.brand).join(' ');
-    if (v.syn.some(s => CK.means(text, s, brands))) return k;
-  }
-  return ensureCustom(text);
-}
-const photoName = item => item.custom ? item.label : item.syn[0];
 
 let toastTimer;
 function toast(msg) {
@@ -55,8 +29,6 @@ function showTab(name) {
 }
 
 /* ---------------- Pincode ---------------- */
-function loc() { return zoneFor(store.get('pin', '')); }
-function isAvail(o) { const l = loc(); return !l || o.zones.includes(l.zone); }
 function renderPinStatus() {
   const pin = store.get('pin', ''), l = loc(), s = $('pinStatus');
   if (!l) { s.textContent = 'Not set'; s.classList.remove('ok'); return; }
@@ -69,7 +41,7 @@ function savePincode() {
   if (!/^\d{6}$/.test(pin)) { toast('Enter a valid 6-digit pincode'); return; }
   store.set('pin', pin); renderPinStatus();
   const l = loc();
-  toast(l.zone === 'X' ? 'Quick-commerce apps are not in this area yet — showing Amazon & Flipkart' : `Delivering to ${l.city} ✔`);
+  toast(l.zone === 'X' ? 'Quick-commerce apps are not in this area yet — showing Amazon, Flipkart, Myntra, Nykaa and Meesho' : `Delivering to ${l.city} ✔`);
   rerenderAll(); renderWrappedIfOpen();
 }
 
@@ -135,9 +107,10 @@ function renderKey(key, which) { renderKeys([key], which); }
 /* Shows one product, or many products one below the other */
 function renderKeys(keys, which) {
   ctx[which] = keys;
+  $(IDS[which][1]).hidden = false;
   const [noteId, resId] = IDS[which], l = loc();
-  const pinNote = l ? `<div class="info-banner" style="margin-top:.6rem">📍 Availability for <b>${esc(store.get('pin', ''))}</b> (${esc(l.city)}). ${l.zone === 'X' ? 'Quick-commerce apps do not deliver here yet.' : ''}</div>`
-            : `<div class="info-banner warn" style="margin-top:.6rem">📍 Set your pincode above to see what is actually available near you.</div>`;
+  const pinNote = speedBar() + (l ? `<div class="info-banner" style="margin-top:.6rem">📍 Availability for <b>${esc(store.get('pin', ''))}</b> (${esc(l.city)}). ${l.zone === 'X' ? 'Quick-commerce apps do not deliver here yet.' : ''}</div>`
+            : `<div class="info-banner warn" style="margin-top:.6rem">📍 Set your pincode above to see what is actually available near you.</div>`);
   const blocks = keys.map(offerBlock);
   if (keys.length === 1) {
     $(noteId).innerHTML = pinNote + blocks[0].note; $(resId).innerHTML = blocks[0].cards;
@@ -146,14 +119,17 @@ function renderKeys(keys, which) {
     $(resId).innerHTML = blocks.map((b, i) => `<div class="cmp-group"><h3>${CATALOG[keys[i]].emoji || CAT_EMOJI[CATALOG[keys[i]].category]} ${esc(CATALOG[keys[i]].label)}</h3>${b.note}</div>${b.cards}`).join('');
   }
   CK.fillPhotos($(resId));
+  if (which === 'cmp') ExactSearch.packs(keys, $(resId), $(noteId));
+  if (which === 'img' && imgUrl && keys.length === 1) addExactSearch(keys[0]);
 }
 
+/* Opens the real search on every site, so anything can be found, even products this demo has never seen */
+const shopLinks = (name, sold) => `<div class="shop-links"><b>See every real “${esc(name)}” on:</b>${[...new Set(['Amazon', 'Flipkart', ...sold])].filter(a => a !== 'Amazon Now' && a !== 'Milkbasket').map(a => `<a href="${esc(siteLink(a, name))}" target="_blank" rel="noopener">${APPS[a].icon} ${a} ↗</a>`).join('')}</div>`;
 function offerBlock(key) {
   const item = CATALOG[key];
-  let note = item.custom ? `<div class="info-banner">🧮 <b>${esc(item.label)}</b> isn't in our sample catalogue, so these are <b>estimated prices</b> and the photo is only an example.</div>` : '';
-  let prof = null, mine = null;
+  let mine = null, note = item.custom ? `<div class="info-banner est-note">🧮 <b>${esc(item.label)}</b>: these are <b>estimated prices</b> and example photos. Press <b>Real price ↗</b> to see today's price on that site.</div>` : '';
   if (item.sized) {
-    prof = activeProfile();
+    const prof = activeProfile();
     if (!prof) {
       return { cards: '', note: note + `<div class="info-banner warn">${item.sized === 'shoe' ? '👟' : '👕'} Before showing <b>${esc(item.label)}</b> we need your size, otherwise the cheapest one might not come in your size. <br><br><button class="btn btn-primary" id="needQuizBtn" onclick="openSizeQuiz()">Take the 30-second size quiz</button></div>` };
     }
@@ -162,83 +138,130 @@ function offerBlock(key) {
     note += `<div class="profile-pick">Shopping for <select class="ss-input" style="max-width:180px" aria-label="Size profile" onchange="setActiveProfile(this.value);rerenderAll()">${opts}</select>
       size <b>${esc(mine)}</b> <button class="btn btn-secondary" style="padding:.35rem .8rem;font-size:.78rem" onclick="openSizeQuiz()">+ New profile</button></div>`;
   }
-  const rows = item.offers.map(o => ({ o, avail: isAvail(o), fit: !item.sized || o.sizes.includes(mine) }));
-  const ok = rows.filter(r => r.avail && r.fit);
-  const best = ok.length ? ok.reduce((a, b) => b.o.price < a.o.price ? b : a) : null;
-  rows.sort((a, b) => ((b.avail && b.fit) - (a.avail && a.fit)) || a.o.price - b.o.price);
-
-  const avail = rows.filter(r => r.avail);
-  const brands = [...new Set(avail.map(r => r.o.brand))];
-  if (brands.length > 1) {
-    note += `<div class="brand-summary">🏷️ <b>Brands differ by app.</b> ${avail.map(r => `<b>${r.o.app}</b> → ${esc(r.o.brand)}`).join(' · ')}.<br>Pick the brand you actually use, not just the lowest price.</div>`;
-  }
-  if (!ok.length) note += `<div class="info-banner warn">😕 Nothing here is in stock ${item.sized ? 'in your size ' : ''}at your pincode.</div>`;
-  const cards = rows.map(r => {
-    const o = r.o, a = APPS[o.app], good = r.avail && r.fit, idx = item.offers.indexOf(o);
-    let tag = '';
-    if (best && r.o === best.o) tag = `<span class="p-tag">✅ Cheapest${item.sized ? ' in your size' : ''}</span>`;
-    else if (!r.avail) tag = '<span class="p-tag warn">Not delivering here</span>';
-    else if (!r.fit) tag = `<span class="p-tag warn">Not in ${esc(mine)}</span>`;
-    const sizes = item.sized ? `<div class="p-sizes">${o.sizes.map(s => `<span class="${s === mine ? 'mine' : ''}">${esc(s)}</span>`).join('')}</div>` : '';
-    return `<article class="p-card ${good ? '' : 'na'} ${best && r.o === best.o ? 'best' : ''}">${tag}
-      <div class="p-img" ${o.img ? '' : `data-ck-photo="${esc(photoName(item))}"`}>${item.emoji || CAT_EMOJI[item.category]}${o.img ? `<img src="${o.img}" alt="${esc(o.brand)}" loading="lazy" onerror="photoFailed(this,'${key}')">` : ''}</div>
-      <div class="p-body">
-        <span class="p-app" style="background:${a.color}">${a.icon} ${o.app}</span>
-        <div class="p-brand">${esc(o.brand)}</div>
-        <div class="p-meta">${esc(item.label)} · ${a.eta} · delivery ${inr(a.fee)} (free over ${inr(a.freeAbove)})</div>
-        ${sizes}
-        <div class="p-price">${item.custom ? '~' : ''}${inr(o.price)}</div>
-        <button class="btn btn-primary" ${good ? '' : 'disabled'} onclick="addToCart('${key}',${idx})">Add to cart</button>
-      </div></article>`;
-  }).join('');
-  return { note, cards };
+  const r = optionCards(key, { size: mine, rowButton: (idx, o) => `<button class="opt-add" aria-label="Add ${esc(o.brand)} from ${o.app} to cart" onclick="addToCart('${key}',${idx})">Add</button>`,
+    cardButton: (idx, g) => `<button class="opt-buy" onclick="buyNow('${key}',${idx})">⚡ Order now from ${g[0].app}</button>` });
+  if (item.custom) note += shopLinks(item.label, item.offers.map(o => o.app));
+  if (r.count) note += `<p class="opt-count"><b>${r.count} option${r.count > 1 ? 's' : ''}</b> across <b>${r.sites} site${r.sites > 1 ? 's' : ''}</b>${mine ? ' in your size' : ''}, lowest price first.</p>`;
+  return { note, cards: r.html };
 }
-/* A dead photo link falls back to a general photo of the product */
-function photoFailed(img, key) { const box = img.parentElement; img.remove(); box.dataset.ckPhoto = photoName(CATALOG[key]); CK.fillPhotos(box.parentElement); }
 
 function logOrder(o) { const a = store.get('orders', []); a.push({ ...o, ts: Date.now() }); store.set('orders', a); }
+const sizeFor = key => (CATALOG[key].sized ? mySize(CATALOG[key], activeProfile()) : '');
 function addToCart(key, idx) {
-  const item = CATALOG[key], o = item.offers[idx], mine = item.sized ? mySize(item, activeProfile()) : null;
-  const pool = item.offers.filter(x => isAvail(x) && (!item.sized || x.sizes.includes(mine)));
-  const max = Math.max(o.price, ...pool.map(x => x.price)), saved = Math.max(0, max - o.price);
-  logOrder({ key, label: item.label, brand: o.brand, app: o.app, price: o.price, saved });
-  toast(saved ? `Added ${o.brand} from ${o.app} · you save ${inr(saved)} vs the priciest option` : `Added ${o.brand} from ${o.app}`);
+  const i = Cart.add(key, idx, { size: sizeFor(key) });
+  toast(i.saved ? `Added ${i.brand} from ${i.app} · you save ${inr(i.saved)} vs the priciest site` : `Added ${i.brand} from ${i.app}`);
 }
+function buyNow(key, idx) { Cart.buyNow(key, idx, { size: sizeFor(key) }); }
 
 /* ---------------- Compare tab ---------------- */
 const SUGGEST = ['milk', 'eggs', 'bread', 'sneakers', 't-shirt', 'jeans', 'lipstick', 'earrings', 'watch', 'earbuds'];
-function runCompare() {
+function runCompare(exact, asked) {
+  if (!asked && $('cmpInput').value.trim()) { askSpeed(() => runCompare(exact, true)); return; }
   const names = CK.splitList($('cmpInput').value);
   if (!names.length) { toast('Type something to compare'); return; }
-  renderKeys([...new Set(names.map(resolveKey))], 'cmp');
+  renderKeys([...new Set(names.map(n => resolveKey(n, exact)))], 'cmp');
+  const typed = names.join(', '), fixed = names.map(fixText).join(', ');
+  if (!exact && fixed !== typed) $('cmpSizeNote').insertAdjacentHTML('afterbegin', `<div class="info-banner">✏️ Showing results for <b>${esc(fixed)}</b>. <button class="link-btn" onclick="runCompare(true, true)">Search for “${esc(typed)}” instead</button></div>`);
 }
-function compareAll() { $('cmpInput').value = ''; renderKeys(Object.keys(CATALOG).filter(k => !CATALOG[k].custom), 'cmp'); }
+function compareAll() { askSpeed(() => { $('cmpInput').value = ''; renderKeys(Object.keys(CATALOG).filter(k => !CATALOG[k].custom), 'cmp'); }); }
 
 /* ---------------- Image & social search ---------------- */
-const STYLED_KEYS = Object.keys(CATALOG).filter(k => CATALOG[k].styled);
+let imgRun = 0, imgUrl = '', imgGuesses = [];
 function handleFile(f) {
   if (!f || !f.type.startsWith('image/')) { toast('Please choose an image file'); return; }
-  const url = URL.createObjectURL(f);
-  $('dropInner').innerHTML = `<img src="${url}" alt="Your upload" />`;
-  analyze(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_.]+/g, ' '), 'your photo');
+  if (imgUrl) URL.revokeObjectURL(imgUrl);
+  imgUrl = URL.createObjectURL(f);
+  $('dropInner').innerHTML = `<img src="${imgUrl}" alt="Your upload" />`;
+  $('imgNote').innerHTML = ''; $('imgResults').innerHTML = ''; ctx.img = null;
+  ExactSearch.search(f);
+  const net = navigator.connection || {};
+  if (!ImageFinder.loaded && (net.saveData || net.type === 'cellular')) { // do not spend mobile data without asking
+    $('imgAnalysis').innerHTML = `<div class="info-banner" style="margin-top:1rem">📶 To read photos, the app needs a one-time 100 MB download. You are on mobile data.<br><br><button class="btn btn-primary" onclick="readPhoto()">Download and read my photo</button></div>` + nameBox('Or type what it is:');
+  } else readPhoto();
 }
-function analyze(hint, source) {
-  $('imgAnalysis').innerHTML = `<div class="scan"><span>🔍 Analyzing…</span><div class="scan-bar"><i id="scanFill"></i></div><span id="scanTxt">Detecting product…</span></div>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => { const f = $('scanFill'); if (f) f.style.width = '100%'; }));
-  ['Detecting product…', 'Reading style & category…', 'Matching catalogue…'].forEach((s, i) => setTimeout(() => { const t = $('scanTxt'); if (t) t.textContent = s; }, i * 450));
-  setTimeout(() => finishAnalyze(hint, source), 1500);
+const nameBox = text => `<div class="img-name"><label for="imgName">${text}</label><div class="search-row"><input id="imgName" class="ss-input" placeholder="Type any product" onkeydown="if(event.key==='Enter')nameImgItem()"><button class="btn btn-primary" onclick="nameImgItem()">Find it</button></div></div>`;
+async function readPhoto() {
+  const run = ++imgRun, first = !ImageFinder.loaded;
+  $('imgAnalysis').innerHTML = `<div class="scan" role="status"><span>🔍</span><div class="scan-bar"><i id="scanFill" style="width:${first ? 4 : 70}%"></i></div><span id="scanTxt">${first ? 'Getting the photo reader ready…' : 'Looking at your photo…'}</span></div>${first ? '<p class="hint">The first photo takes longer, because the reader (about 100 MB) downloads once. Your photo stays on this device.</p>' : ''}`;
+  try {
+    const best = await ImageFinder.name(imgUrl, part => {
+      if (run !== imgRun || !$('scanFill')) return;
+      $('scanFill').style.width = 4 + part * 86 + '%';
+      $('scanTxt').textContent = part < 1 ? `Getting the photo reader ready… ${Math.round(part * 100)}%` : 'Looking at your photo…';
+    });
+    if (run !== imgRun) return;
+    imgGuesses = best;
+    $('imgAnalysis').innerHTML = `<div class="info-banner" style="margin-top:1rem">${best.sure ? '✅ This looks like' : '🤔 I am not sure, but this might be'} <b id="imgIs"></b>. Not right? Pick a closer match:<div class="chip-row" id="imgChips">${best.map((b, i) => `<button class="chip" onclick="pickImgItem(${i})">${esc(b.name)}</button>`).join('')}</div>${nameBox('Or type exactly what it is:')}</div>`;
+    pickImgItem(0);
+  } catch (e) {
+    if (run !== imgRun) return;
+    console.warn('Photo reader:', e);
+    $('imgAnalysis').innerHTML = `<div class="info-banner warn" style="margin-top:1rem">${ImageFinder.loaded ? "😕 This picture could not be opened. Try a JPG or PNG, or a screenshot of it." : `😕 The photo reader could not start. Check your internet and <button class="link-btn" onclick="readPhoto()">try again</button>.`}${nameBox('Or type what is in the photo:')}</div>`;
+  }
 }
-function finishAnalyze(hint, source) {
-  const key = findItemKey(hint), chips = STYLED_KEYS.map(k => `<button class="chip ${k === key ? 'active' : ''}" onclick="pickImgItem('${k}')">${CATALOG[k].label}</button>`).join('');
-  $('imgAnalysis').innerHTML = key
-    ? `<div class="info-banner" style="margin-top:1rem">✅ From ${esc(source)} this looks like <b>${esc(CATALOG[key].label)}</b>. Not right? Pick another:<div class="chip-row">${chips}</div></div>`
-    : `<div class="info-banner warn" style="margin-top:1rem">🤔 This demo can't read the picture itself. <b>What is it?</b> Tap one, or type any product.<div class="chip-row">${chips}</div><div class="search-row" style="margin-top:.7rem"><input id="imgName" class="ss-input" placeholder="e.g. backpack, sunglasses, lamp" onkeydown="if(event.key==='Enter')nameImgItem()"><button class="btn btn-primary" onclick="nameImgItem()">Find it</button></div></div>`;
+/* The reader can only say what KIND of thing it is. The exact item (same design, same maker) needs a search of
+   every shop's pictures, which Google Lens does and a website like this cannot. So hand the photo over to it. */
+const LENS = 'https://www.google.com/?olud';
+const exactBox = () => ExactSearch.on() ? '' : `<div class="exact-box"><h3>🎯 Find this exact product</h3>
+  <p>Google Lens looks for the same item as in your photo and shows pictures, prices and shop links.</p>
+  <button class="btn btn-primary" onclick="findExact()">Copy my photo and open Google Lens</button>
+  <p id="exactHelp" class="hint">Then press <b>Ctrl+V</b> there, or press <b>upload a file</b> and pick your photo. Your photo is sent to Google only when you do this.</p>
+  ${navigator.canShare && matchMedia('(pointer: coarse)').matches ? '<button class="btn btn-secondary" onclick="sharePhoto()">📤 On a phone: share the photo to the Google app</button>' : ''}
+  <p class="hint">Found it? Paste its product link or full name in the box above, and the app compares that exact item.</p></div>`;
+const pngOf = url => new Promise((ok, bad) => {
+  const i = new Image();
+  i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.toBlob(b => b ? ok(b) : bad(new Error('no picture')), 'image/png'); };
+  i.onerror = bad; i.src = url;
+});
+async function findExact() {
+  let copied = true;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngOf(imgUrl) })]); } catch (e) { copied = false; }
+  const tab = window.open(LENS, '_blank');
+  if (tab) tab.opener = null;
+  $('exactHelp').innerHTML = `${copied ? '✅ Photo copied. In Google Lens press <b>Ctrl+V</b>, or press <b>upload a file</b> and pick your photo.' : 'In Google Lens press <b>upload a file</b> and pick your photo.'} <a href="${LENS}" target="_blank" rel="noopener">Open Google Lens ↗</a>`;
+}
+async function sharePhoto() {
+  const file = new File([await pngOf(imgUrl)], 'product.png', { type: 'image/png' });
+  try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('Sharing did not work. Use the Google Lens button.'); }
+}
+/* "amazon.in/Brass-Bedside-Table-Lamp/dp/B0…" → "Brass Bedside Table Lamp" */
+function nameFromLink(text) {
+  if (!/^https?:\/\//i.test(text)) return text;
+  try {
+    const slug = new URL(text).pathname.split('/').filter(p => p.split('-').length > 1).sort((a, b) => b.length - a.length)[0];
+    return slug ? decodeURIComponent(slug).replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  } catch (e) { return ''; }
+}
+function showImgResults(name) { renderKey(resolveKey(name, true), 'img'); }
+/* Called after every redraw of the photo results (renderKeys), so changing delivery speed keeps the box */
+function addExactSearch(key) {
+  const item = CATALOG[key], madeUp = item.custom && item.offers.every(o => !o.img); // no real listings for this one
+  if (madeUp) {
+    const note = $('imgNote').innerHTML, cards = $('imgResults').innerHTML;
+    $('imgNote').innerHTML = exactBox() + `<details class="guess-prices"><summary>Only want a rough price for a ${esc(item.label.toLowerCase())}? (sample estimates, not real listings)</summary>${note}${cards}</details>`;
+    $('imgResults').innerHTML = '';
+    CK.fillPhotos($('imgNote'));
+  } else $('imgNote').insertAdjacentHTML('afterbegin', exactBox());
+}
+function nameImgItem() {
+  const typed = $('imgName').value.trim(); if (!typed) { toast('Type what is in the photo'); return; }
+  const n = nameFromLink(typed); if (!n) { toast('That link has no product name in it. Type the name instead.'); return; }
+  document.querySelectorAll('#imgChips .chip').forEach(c => c.classList.remove('active'));
+  if ($('imgIs')) $('imgIs').textContent = n;
+  renderKey(resolveKey(n), 'img');
+}
+function pickImgItem(i) {
+  document.querySelectorAll('#imgChips .chip').forEach((c, n) => c.classList.toggle('active', n === i));
+  $('imgIs').textContent = imgGuesses[i].name;
+  showImgResults(imgGuesses[i].name);
+}
+/* Post links: only the words in the link can be read, because these apps do not share their photos with websites */
+function finishSocial(hint, net) {
+  const key = findItemKey(hint);
+  imgRun++;
+  $('imgAnalysis').innerHTML = key ? `<div class="info-banner" style="margin-top:1rem">✅ The ${net} link mentions <b>${esc(CATALOG[key].label)}</b>.${nameBox('Not right? Type what it is:')}</div>`
+    : `<div class="info-banner warn" style="margin-top:1rem">🔒 ${net} does not let other websites see its photos. <b>Take a screenshot of the post and upload it above</b>, and the app will read it.${nameBox('Or type what it is:')}</div>`;
   if (key) renderKey(key, 'img'); else { $('imgNote').innerHTML = ''; $('imgResults').innerHTML = ''; ctx.img = null; }
-}
-function nameImgItem() { const n = $('imgName').value.trim(); if (n) renderKey(resolveKey(n), 'img'); else toast('Type what is in the photo'); }
-function pickImgItem(k) {
-  renderKey(k, 'img');
-  document.querySelectorAll('#imgAnalysis .chip').forEach(c => c.classList.toggle('active', c.textContent === CATALOG[k].label));
 }
 function searchSocial() {
   const raw = $('socialUrl').value.trim();
@@ -246,7 +269,7 @@ function searchSocial() {
   const host = u.hostname.replace('www.', '');
   const net = /instagram/.test(host) ? 'Instagram' : /facebook|fb\./.test(host) ? 'Facebook' : /pinterest|pin\.it/.test(host) ? 'Pinterest' : null;
   if (!net) { toast('Please paste an Instagram, Facebook or Pinterest link'); return; }
-  analyze(decodeURIComponent(u.pathname + ' ' + u.search).replace(/[-_/+=?&.]+/g, ' '), `the ${net} post`);
+  finishSocial(decodeURIComponent(u.pathname + ' ' + u.search).replace(/[-_/+=?&.]+/g, ' '), net);
 }
 
 /* ---------------- Family list ---------------- */
@@ -462,6 +485,7 @@ function buildCarts(items) {
   const prof = activeProfile(), lines = [], skipped = [];
   for (const it of items) {
     const item = CATALOG[it.key]; let pool = item.offers.filter(isAvail);
+    if (pool.some(speedOk)) pool = pool.filter(speedOk); // otherwise offer the slower or faster sites
     if (item.sized) {
       if (!prof) { skipped.push({ it, why: 'needs your size — take the Size quiz first' }); continue; }
       const m = mySize(item, prof); pool = pool.filter(o => o.sizes.includes(m));
@@ -499,33 +523,31 @@ function buildCarts(items) {
 }
 
 let lastCarts = [];
-function runVoiceCart() {
+function runVoiceCart(asked) {
   const text = $('voiceText').value.trim();
   if (!text) { toast('Say or type your list first'); return; }
+  if (!asked) { askSpeed(() => runVoiceCart(true)); return; }
   const { items, missing, removed, pin } = parseVoice(text);
   if (pin && pin !== store.get('pin', '')) { $('pinInput').value = pin; savePincode(); }
   const { carts, skipped } = buildCarts(items);
   lastCarts = carts;
-  let h = `<div class="parsed">${items.map(i => `<span>${i.qty > 1 ? i.qty + '× ' : ''}${esc(CATALOG[i.key].label)}${i.cap ? ' ≤ ' + inr(i.cap) : ''}</span>`).join('')}${missing.map(m => `<span class="miss" title="I could not tell which product this is">❓ ${esc(m)}</span>`).join('')}</div>`;
+  let h = speedBar() + `<div class="parsed">${items.map(i => `<span>${i.qty > 1 ? i.qty + '× ' : ''}${esc(CATALOG[i.key].label)}${i.cap ? ' ≤ ' + inr(i.cap) : ''}</span>`).join('')}${missing.map(m => `<span class="miss" title="I could not tell which product this is">❓ ${esc(m)}</span>`).join('')}</div>`;
   if (removed.length) h += `<div class="info-banner">🗑️ Removed: ${removed.map(esc).join(', ')}</div>`;
   if (items.some(i => CATALOG[i.key].custom)) h += '<div class="info-banner">🧮 Prices marked ~ are estimates, for products outside our sample catalogue.</div>';
   if (!items.length) h += '<div class="info-banner warn">I couldn\'t find any products. Try: “two cold coffees, bread and eggs”.</div>';
   if (!loc() && items.length) h += '<div class="info-banner warn">📍 Set your pincode above for accurate availability.</div>';
   skipped.forEach(s => { h += `<div class="info-banner warn">⚠️ <b>${esc(CATALOG[s.it.key].label)}</b>: ${esc(s.why)}.</div>`; });
   h += `<div class="cart-options">${carts.map((c, ci) => `<div class="cart-opt ${ci === 0 ? 'win' : ''}"><h4>${c.title} ${ci === 0 ? '<span class="p-tag" style="position:static;margin-left:.4rem">Cheapest</span>' : ''}</h4><p class="hint" style="margin:-.3rem 0 .6rem">${c.note}</p>
-      ${c.sel.map(s => `<div class="cart-line"><span>${s.line.it.qty > 1 ? s.line.it.qty + '× ' : ''}${esc(s.line.item.label)}${s.line.item.custom ? '' : ' · ' + esc(s.offer.brand)} <small>(${s.offer.app})</small></span><b>${s.line.item.custom ? '~' : ''}${inr(s.offer.price * s.line.it.qty)}</b></div>`).join('')}
+      ${c.sel.map(s => `<div class="cart-line"><span>${s.line.it.qty > 1 ? s.line.it.qty + '× ' : ''}${esc(s.line.item.label)} · ${esc(s.offer.brand)} <small>(${s.offer.app})</small></span><b>${s.line.item.custom ? '~' : ''}${inr(s.offer.price * s.line.it.qty)}</b></div>`).join('')}
       <div class="cart-line"><span>Delivery fees</span><b>${c.fees ? inr(c.fees) : 'FREE'}</b></div>
       <div class="cart-total"><span>Total</span><span>${inr(c.total)}</span></div>
-      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.8rem" onclick="preloadCart(${ci})">🛒 Preload this cart</button></div>`).join('')}</div>`;
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.8rem" onclick="preloadCart(${ci})">🛒 Put these in my cart</button></div>`).join('')}</div>`;
   $('voiceResult').innerHTML = h;
 }
 function preloadCart(ci) {
   const c = lastCarts[ci]; if (!c) return;
-  c.sel.forEach(s => {
-    const max = Math.max(...s.line.pool.map(o => o.price)), saved = Math.max(0, (max - s.offer.price) * s.line.it.qty);
-    logOrder({ key: s.line.it.key, label: s.line.item.label, brand: s.offer.brand, app: s.offer.app, price: s.offer.price * s.line.it.qty, saved });
-  });
-  toast(`Cart preloaded — ${c.sel.length} items, ${inr(c.total)} total ✔`);
+  c.sel.forEach(s => Cart.add(s.line.it.key, CATALOG[s.line.it.key].offers.indexOf(s.offer), { qty: s.line.it.qty, size: sizeFor(s.line.it.key) }));
+  Cart.open('cart');
 }
 function voiceSample() {
   $('voiceText').value = 'I need ingredients for butter chicken, two cold coffees, and a Type-C cable under ₹300';
@@ -702,12 +724,17 @@ async function shareStory(kind) {
 
 /* ---------------- Init ---------------- */
 function init() {
+  onSpeedChange = () => { rerenderAll(); if ($('voiceResult').innerHTML) runVoiceCart(true); };
   $('darkModeBtn').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
   TABS.forEach(t => $('tab-' + t).addEventListener('click', () => showTab(t)));
   $('cmpChips').innerHTML = SUGGEST.map(s => `<button class="chip" onclick="$('cmpInput').value='${s}';runCompare()">${s}</button>`).join('') + '<button class="chip" onclick="compareAll()">✨ Show all products</button>';
   $('cmpInput').addEventListener('keydown', e => { if (e.key === 'Enter') runCompare(); });
   $('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') savePincode(); });
   $('imgFile').addEventListener('change', e => handleFile(e.target.files[0]));
+  document.addEventListener('paste', e => { // Ctrl+V a copied picture on the photo tab
+    const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(x => x.type.startsWith('image/'));
+    if (f && !$('panel-image').hidden) { e.preventDefault(); handleFile(f); }
+  });
   const dz = $('dropZone');
   ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
@@ -717,6 +744,6 @@ function init() {
   const h = location.hash.replace('#', '');
   showTab(h.startsWith('fam=') ? 'family' : h || 'compare');
   const q = new URLSearchParams(location.search).get('q');
-  if (q) { $('cmpInput').value = q; runCompare(); }
+  if (q) { $('cmpInput').value = q; runCompare(false, store.get('speed', null) !== null); }
 }
 init();

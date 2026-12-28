@@ -65,14 +65,36 @@ window.CK = (function () {
     'water bottle': ['home-general', 340, '🍶', 'Water bottle'], 'waterbottle': ['home-general', 340, '🍶', 'Water bottle'], 'lunch box': ['home-general', 399, '🍱', 'Lunchbox'], 'pressure cooker': ['home-general', 1899, '🍲', 'Pressure cooker'],
     'frying pan': ['home-general', 899, '🍳', 'Frying pan'], 'mug': ['home-general', 249, '☕', 'Mug'], 'knife': ['home-general', 299, '🔪', 'Kitchen knife'],
     'chair': ['home-general', 3499, '🪑', 'Office chair'], 'table': ['home-general', 4499, '🪑', 'Table (furniture)'], 'sofa': ['home-general', 15999, '🛋️', 'Couch'], 'bed': ['home-general', 13999, '🛏️', 'Bed'], 'mattress': ['home-general', 7999, '🛏️', 'Mattress'],
-    'pillow': ['home-general', 399, '🛏️', 'Pillow'], 'bedsheet': ['home-general', 699, '🛏️', 'Bed sheet'], 'towel': ['home-general', 349, '🧖', 'Towel'], 'curtain': ['home-general', 799, '🪟', 'Curtain'], 'lamp': ['home-general', 899, '💡', 'Electric light'],
+    'pillow': ['home-general', 399, '🛏️', 'Pillow'], 'bedsheet': ['home-general', 699, '🛏️', 'Bed sheet'], 'towel': ['home-general', 349, '🧖', 'Towel'], 'curtain': ['home-general', 799, '🪟', 'Curtain'], 'lamp': ['home-general', 899, '💡', ''],
     'book': ['home-general', 350, '📚', 'Book'], 'toy': ['home-general', 499, '🧸', 'Toy'], 'teddy bear': ['home-general', 599, '🧸', 'Teddy bear'], 'lego': ['home-general', 1999, '🧱', 'Lego'], 'umbrella': ['home-general', 449, '☂️', 'Umbrella'],
     'bicycle': ['home-general', 8999, '🚲', 'Bicycle'], 'cycle': ['home-general', 8999, '🚲', 'Bicycle'], 'cricket bat': ['home-general', 1499, '🏏', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Kashmir_willow_Cricket_Bat.jpg/330px-Kashmir_willow_Cricket_Bat.jpg'], 'football': ['home-general', 599, '⚽', 'Ball (association football)'],
-    'badminton racket': ['home-general', 799, '🏸', 'Badminton'], 'yoga mat': ['home-general', 599, '🧘', 'Yoga mat'], 'dumbbells': ['home-general', 1299, '🏋️', 'Dumbbell'], 'guitar': ['home-general', 4999, '🎸', 'Guitar'],
+    'badminton racket': ['home-general', 799, '🏸', 'Badminton'], 'yoga mat': ['home-general', 599, '🧘', 'Yoga mat'], 'dumbbells': ['home-general', 1299, '🏋️', 'Dumbbell'], 
+    'drone': ['electronics', 24999, '🚁', 'Unmanned aerial vehicle'], 'telescope': ['home-general', 5999, '🔭', 'Refracting telescope'], 'projector': ['electronics', 8999, '📽️', 'Video projector'],
+    'hard disk': ['electronics', 4499, '💾', 'Hard disk drive'], 'ssd': ['electronics', 3999, '💾', 'Solid-state drive'], 'memory card': ['electronics', 599, '💾', 'SD card'], 'webcam': ['electronics', 1799, '📷', 'Webcam'], 'microphone': ['electronics', 1499, '🎤', 'Microphone'],
+    'tripod': ['electronics', 999, '📷', 'Tripod (photography)'], 'calculator': ['electronics', 599, '🧮', 'Calculator'], 'graphics card': ['electronics', 29999, '🎮', 'Graphics card'], 'nintendo switch': ['electronics', 29999, '🎮', 'Nintendo Switch 2'],
+    'air conditioner': ['electronics', 34999, '❄️', 'Air conditioning'], 'ac': ['electronics', 34999, '❄️', 'Air conditioning'], 'cooler': ['electronics', 6999, '❄️', 'Evaporative cooler'], 'heater': ['electronics', 1999, '🔥', 'Space heater'], 'geyser': ['electronics', 5999, '🚿', 'Water heating'],
+    'vacuum cleaner': ['electronics', 5999, '🧹', 'Vacuum cleaner'], 'air fryer': ['electronics', 4999, '🍟', 'Air fryer'], 'kettle': ['electronics', 899, '🫖', 'Kettle'], 'toaster': ['electronics', 1499, '🍞', 'Toaster'], 'hair dryer': ['electronics', 1199, '💨', 'Hair dryer'], 'trimmer': ['electronics', 1199, '🪒', 'Hair clipper'],
+    'scooter': ['home-general', 3499, '🛴', 'Kick scooter'], 'helmet': ['home-general', 1299, '⛑️', 'Motorcycle helmet'], 'skateboard': ['home-general', 1999, '🛹', 'Skateboard'], 'treadmill': ['home-general', 24999, '🏃', 'Treadmill'], 'tent': ['home-general', 2499, '⛺', 'Tent'],
+    'basketball': ['home-general', 799, '🏀', 'Basketball (ball)'], 'tennis racket': ['home-general', 2499, '🎾', 'Racket (sports equipment)'], 'cricket ball': ['home-general', 399, '🏏', 'Cricket ball'], 'piano': ['home-general', 9999, '🎹', 'Digital piano'], 'violin': ['home-general', 4999, '🎻', 'Violin'],
+    'blanket': ['home-general', 899, '🛏️', 'Blanket'], 'carpet': ['home-general', 1999, '🧶', 'Carpet'], 'clock': ['home-general', 699, '🕰️', 'Clock'], 'mirror': ['home-general', 999, '🪞', 'Mirror'], 'plant': ['home-general', 299, '🪴', 'Houseplant'], 'bucket': ['home-general', 299, '🪣', 'Bucket'],
+    'stapler': ['home', 149, '📎', 'Stapler'], 'crayons': ['home', 120, '🖍️', 'Crayon'], 'dog food': ['home', 650, '🐶', 'Dog food'], 'cat food': ['home', 550, '🐱', 'Cat food'],
+    'scarf': ['fashion', 499, '🧣', 'Scarf'], 'gloves': ['fashion', 399, '🧤', 'Glove'], 'tie': ['fashion', 499, '👔', 'Necktie'], 'suit': ['fashion', 5999, '🤵', 'Suit'], 'lehenga': ['fashion', 3999, '👗', 'Lehenga'], 'leggings': ['fashion', 399, '👖', 'Leggings'],
+    'mascara': ['beauty', 399, '👁️', 'Mascara'], 'eyeliner': ['beauty', 299, '👁️', 'Eye liner'], 'body lotion': ['beauty', 280, '🧴', 'Lotion'], 'razor': ['beauty', 199, '🪒', 'Razor'],
+    'kurkure': ['grocery', 20, '🍿', ''], 'bhujia': ['grocery', 90, '🍿', ''],
+    'guitar': ['home-general', 4999, '🎸', 'Guitar'],
   };
-  const QUICK = ['Blinkit', 'Zepto', 'Instamart', 'BigBasket'], MARKET = ['Amazon', 'Flipkart'];
+  /* Which sites sell a kind of product. `general` = not everyday essentials. */
+  function sellers(category, price, general, word) {
+    const quick = ['Blinkit', 'Zepto', 'Instamart', 'Amazon Now'], market = ['Amazon', 'Flipkart'];
+    if (category === 'grocery') return [...quick, 'BigBasket', 'Milkbasket', ...market];
+    if (category === 'beauty') return [...quick, ...(general ? [] : ['BigBasket', 'Milkbasket']), ...market, 'Nykaa', 'Myntra', 'Meesho'];
+    if (category === 'home' && !general) return [...quick, 'BigBasket', 'Milkbasket', ...market, 'Meesho'];
+    if (category === 'fashion' || category === 'jewelry') return [...(price <= 2500 ? quick : []), ...market, 'Myntra', 'Nykaa', 'Meesho'];
+    if (category === 'electronics' && ['phone', 'mobile', 'iphone', 'airpods', 'tablet', 'ipad'].includes(word)) return ['Blinkit', 'Instamart', 'Amazon Now', ...market, ...(price < 20000 ? ['Meesho'] : [])];
+    return [...(price <= 3000 ? quick : []), ...market, ...(price <= 5000 ? ['Meesho'] : [])];
+  }
   // Words that describe a product without making it a different product
-  const PLAIN = new Set('fresh new best good cheap cheapest nice big small large medium local full toned pure white black red blue green pink brown grey gray men mens women womens boys girls kids ladies wireless bluetooth casual sports running a an the of my some pack packet bottle box'.split(' '));
+  const PLAIN = new Set('fresh new best good cheap cheapest nice big small large medium local full toned pure white black red blue green pink brown grey gray men mens women womens boys girls kids ladies wireless bluetooth mobile smart android casual sports running a an the of my some pack packet bottle box'.split(' '));
 
   const norm = s => String(s).toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
   const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -97,23 +119,59 @@ window.CK = (function () {
     const extra = new Set(norm(extraWords || '').split(/[^a-z0-9]+/));
     return t.replace(m[0], ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(x => PLAIN.has(x) || extra.has(x));
   }
+  /* Brand and model names that never mention what the product is: "galaxy s24" is a phone */
+  const MODELS = [
+    [/\b(galaxy |samsung )?tab [as]?\d|\b(mi|xiaomi|redmi|oneplus|realme) pad\b/, 'tablet'],
+    [/\bbuds\b|\bairdopes\b/, 'earbuds'], [/\b(ps ?[45])\b/, 'playstation'],
+    [/\b(thinkpad|ideapad|vivobook|zenbook|inspiron|pavilion|aspire|chromebook|lenovo yoga|dell xps)\b/, 'laptop'],
+    [/\b(galaxy|redmi|oneplus|one plus|realme|vivo|oppo|poco|moto|motorola|pixel|nothing phone|iqoo|infinix|tecno|xiaomi|nokia|samsung)\b/, 'phone'],
+  ];
+  const BRAND_PRICE = [[/\b(s2\d|z (fold|flip)|ultra|pro max)\b/, 3.6], [/\b(redmi|poco|realme|infinix|tecno|moto|nokia|narzo)\b/, 0.85], [/\b(oneplus|one plus|pixel|nothing|xiaomi)\b/, 2.2]];
+  /* Any other product: which kind is it? [our category, typical price ₹, icon] for each group in product-types.js */
+  const GROUPS = {
+    'Animals & Pet Supplies': ['home', 399, '🐾'], 'Apparel & Accessories': ['fashion', 799, '👕'], 'Arts & Entertainment': ['home-general', 499, '🎨'], 'Baby & Toddler': ['home-general', 699, '🍼'],
+    'Cameras & Optics': ['electronics', 2499, '📷'], 'Electronics': ['electronics', 1499, '🔌'], 'Food, Beverages & Tobacco': ['grocery', 99, '🛒'], 'Furniture': ['home-general', 3999, '🪑'],
+    'Hardware': ['home-general', 499, '🔧'], 'Health & Beauty': ['beauty', 299, '🧴'], 'Home & Garden': ['home-general', 499, '🏠'], 'Luggage & Bags': ['fashion', 1499, '🧳'], 'Office Supplies': ['home', 149, '✏️'],
+    'Religious & Ceremonial': ['home-general', 249, '🪔'], 'Sporting Goods': ['home-general', 799, '🏅'], 'Toys & Games': ['home-general', 299, '🧸'], 'Vehicles & Parts': ['home-general', 899, '🚗'],
+  };
+  const single = s => norm(s).replace(/(ss|us)$/, '$1 ').replace(/s$/, '').trim(), TYPES = new Map();
+  for (const [g, list] of Object.entries(typeof PRODUCT_TYPES === 'undefined' ? {} : PRODUCT_TYPES)) for (const n of list.split('|')) if (GROUPS[g]) TYPES.set(single(n), g);
+  function typeOf(t) { // the longest ending that is a known product: "blue camping tent" → "camping tent"
+    const w = t.split(' ');
+    for (let i = 0; i < w.length; i++) { const g = TYPES.get(single(w.slice(i).join(' '))); if (g) return { g, words: w.length - i }; }
+    return null;
+  }
+  // "phone cover" is not a phone
+  const EXTRA = /\b(?:covers?|cases?|holders?|stands?|straps?|pouch|stickers?|cleaners?|protectors?|keychains?|hooks?|racks?|organi[sz]ers?)$/;
   function describe(name) {
     const t = clean(name) || norm(name);
-    const hit = wordRx.find(r => r[2].test(t)) || wordRx.find(r => r[1].test(t));
-    if (!hit) return { word: null, category: 'home', quick: true, base: 40 + hash(t) % 900, emoji: '🛍️', photo: null };
+    let hit = wordRx.find(r => r[2].test(t));
+    const type = hit ? null : typeOf(t), accessory = EXTRA.test(t);
+    if (!hit && !accessory && !(type && type.words > 1)) hit = wordRx.find(r => r[1].test(t));
+    if (!hit && !accessory && !(type && type.words > 1)) { const m = MODELS.find(x => x[0].test(t)); if (m) hit = [m[1]]; }
+    if (!hit && (type || accessory)) {
+      const [cat, base, emoji] = type ? GROUPS[type.g] : ['home-general', 249, '🛍️'];
+      return { word: null, category: cat.replace('-general', ''), general: cat.endsWith('-general'), base: Math.round(base * (0.6 + hash(t) % 90 / 100)), emoji, photo: null };
+    }
+    if (!hit) return { word: null, category: 'home', general: false, base: 40 + hash(t) % 900, emoji: '🛍️', photo: null };
     const [cat, base, emoji, photo] = WORDS[hit[0]], general = cat.endsWith('-general'), category = cat.replace('-general', '');
-    return { word: hit[0], category, base, emoji, photo, quick: !general && !['electronics', 'fashion', 'jewelry'].includes(category) };
+    return { word: hit[0], category, base, emoji, photo, general };
   }
   /* Sample prices per app. The same name always gives the same prices. */
+  function basePrice(name) {
+    const d = describe(name), t = clean(name) || norm(name);
+    const brand = d.word === 'phone' ? (BRAND_PRICE.find(b => b[0].test(t)) || [0, 1])[1] : 1;
+    return d.word && d.word !== t ? d.base * brand * (0.9 + hash(t) % 30 / 100) : d.base;
+  }
   function estimate(name) {
-    const d = describe(name), t = clean(name) || norm(name), out = {};
-    const base = d.word && d.word !== t ? d.base * (0.9 + hash(t) % 30 / 100) : d.base;
-    (d.quick ? QUICK.concat(MARKET) : MARKET).forEach(app => { out[app] = Math.max(5, Math.round(base * (0.93 + hash(app + t) % 15 / 100))); });
+    const d = describe(name), t = clean(name) || norm(name), out = {}, base = basePrice(name);
+    sellers(d.category, d.base, d.general, d.word).forEach(app => { out[app] = Math.max(5, Math.round(base * (0.93 + hash(app + t) % 15 / 100))); });
     return out;
   }
 
   /* ---------- Photos ---------- */
-  let cache = {}; try { cache = JSON.parse(localStorage.getItem('ck_photos') || '{}') || {}; } catch (e) {}
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem('ck_photos3') || '{}') || {}; } catch (e) {}
+  try { localStorage.removeItem('ck_photos2'); } catch (e) {} // older photos, some of them wrong
   const pending = {};
   const API = 'https://en.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1';
   async function ask(query) {
@@ -121,6 +179,7 @@ window.CK = (function () {
     const j = await r.json(); return Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
   }
   const byTitle = async t => (await ask('&titles=' + encodeURIComponent(t)))[0];
+  const VAGUE = new Set(['toy', 'gift', 'game', 'tool', 'bag', 'set', 'machine']); // a photo of just any toy would be the wrong toy
   async function lookup(name) {
     const d = describe(name), t = clean(name) || norm(name), exact = d.word && means(t, d.word);
     if (d.word && !d.photo) return ''; // no good photo known: keep the icon
@@ -130,16 +189,39 @@ window.CK = (function () {
     // Only accept a page whose title contains the last word typed, so "nike shoes" never shows Nike's office
     const last = t.split(' ').pop().replace(/(es|s)$/, ''), fits = p => p && p.thumbnail && p.title.toLowerCase().includes(last);
     const p1 = await byTitle(t); if (fits(p1)) return p1.thumbnail.source;
-    if (d.photo) { const p = await byTitle(d.photo); if (p && p.thumbnail) return p.thumbnail.source; }
+    if (d.photo && !VAGUE.has(d.word)) { const p = await byTitle(d.photo); if (p && p.thumbnail) return p.thumbnail.source; }
     const found = (await ask('&generator=search&gsrlimit=6&gsrsearch=' + encodeURIComponent(t))).find(fits);
     return found ? found.thumbnail.source : '';
   }
-  function photo(name) {
+  /* More photos of the same kind of product, so options don't all look alike */
+  const MORE_OK = new Set(['water bottle', 'strawberry', 'pineapple', 'ice cream', 'eggplant', 'carrot', 'banana', 'orange', 'grapes', 'cabbage', 'spinach', 'teddy bear', 'candle', 'pencil', 'coffee', 'cookie', 'cucumber', 'potato', 'toothbrush']); // only products whose extra photos are good matches
+  async function lookupMore(t) {
+    const last = t.split(' ').pop().replace(/(es|s)$/, '');
+    const r = await fetch('https://commons.wikimedia.org/w/api.php?format=json&origin=*&action=query&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url&iiurlwidth=330&gsrsearch=' + encodeURIComponent(t + ' filetype:bitmap'));
+    if (!r.ok) throw new Error('photo lookup failed');
+    const j = await r.json();
+    return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index)
+      .filter(p => p.title.toLowerCase().includes(last) && /\.(jpe?g|png)$/i.test(p.title) && !/\b(MET|museum|map|logo|painting|drawing|factory|ancient|poster|diagram|1[0-9]{3}s?)\b/i.test(p.title))
+      .map(p => p.imageinfo[0].thumburl.split('?')[0]).slice(0, 4);
+  }
+  /* n = 0: the main photo. n = 1, 2…: a different one if there is one, otherwise the main photo. */
+  async function photo(name, n) {
+    if (!Number(n)) return mainPhoto(name);
+    const d = describe(name), k = 'more:' + d.word;
+    if (!d.word || !MORE_OK.has(d.word) || !d.photo || d.photo.startsWith('https:') || d.photo.startsWith('photo-')) return mainPhoto(name);
+    const t = d.photo.replace(/\s*\(.*\)/, '').toLowerCase();
+    if (!(k in cache)) {
+      pending[k] = pending[k] || lookupMore(t).then(l => { cache[k] = l; try { localStorage.setItem('ck_photos3', JSON.stringify(cache)); } catch (e) {} }).catch(() => {}).finally(() => { delete pending[k]; });
+      await pending[k];
+    }
+    return (cache[k] || [])[n - 1] || mainPhoto(name);
+  }
+  function mainPhoto(name) {
     const k = clean(name) || norm(name);
     if (k in cache) return Promise.resolve(cache[k]);
     return pending[k] || (pending[k] = lookup(name).then(u => {
       if (Object.keys(cache).length > 400) cache = {};
-      cache[k] = u; try { localStorage.setItem('ck_photos', JSON.stringify(cache)); } catch (e) {}
+      cache[k] = u; try { localStorage.setItem('ck_photos3', JSON.stringify(cache)); } catch (e) {}
       return u;
     }).catch(() => '').finally(() => { delete pending[k]; }));
   }
@@ -147,10 +229,37 @@ window.CK = (function () {
   function fillPhotos(root) {
     (root || document).querySelectorAll('[data-ck-photo]').forEach(el => {
       if (el.querySelector('img')) return;
-      photo(el.dataset.ckPhoto).then(u => {
+      photo(el.dataset.ckPhoto, el.dataset.ckN).then(u => {
         if (!u || el.querySelector('img')) return;
         const i = new Image(); i.alt = el.dataset.ckPhoto; i.onerror = () => i.remove(); i.src = u; el.appendChild(i);
       });
+    });
+  }
+
+  /* ---------- Spelling: "neclace" → "necklace" ---------- */
+  // Real words that look like a typo of a product but are not one
+  const NOT_TYPOS = new Set('beard boats boat house horse paint brush glass glasses steak blouse sheet sheets shower stove'.split(' '));
+  function distance(a, b) { // letters missing, added, wrong or swapped
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  /* `more` = other words the page knows, such as brands. Returns the text unchanged when nothing looks misspelt. */
+  function fixSpelling(text, more) {
+    const known = new Set([...byLength, ...TYPES.keys(), ...(more || [])].flatMap(w => norm(w).split(/[^a-z0-9-]+/)).filter(w => w.length > 2));
+    return String(text).replace(/[a-z-]{5,}/gi, raw => {
+      const w = raw.toLowerCase(), one = w.replace(/s$/, '');
+      if ([w, one, w.replace(/es$/, '')].some(x => known.has(x) || PLAIN.has(x) || NOT_TYPOS.has(x))) return raw;
+      let best = null, bestD = w.length >= 8 ? 3 : 2; // short words: one mistake, long words: two
+      for (const k of known) {
+        if (k[0] !== w[0] || k.length < 4 || Math.abs(k.length - w.length) > 2) continue;
+        const n = Math.min(distance(w, k), distance(one, k)); if (n < bestD) { bestD = n; best = k; }
+      }
+      return best || raw;
     });
   }
 
@@ -158,5 +267,5 @@ window.CK = (function () {
   const splitList = text => String(text).split(/,|;|\n|\band\b|\bvs\.?\b|&/i).map(s => s.trim()).filter(Boolean);
   const title = s => { s = String(s).trim().slice(0, 60); return s.charAt(0).toUpperCase() + s.slice(1); };
 
-  return { words: byLength, hash, clean, means, describe, estimate, photo, fillPhotos, splitList, title, rxEsc };
+  return { words: byLength, hash, clean, means, describe, sellers, basePrice, estimate, photo, fillPhotos, fixSpelling, splitList, title, rxEsc };
 })();
